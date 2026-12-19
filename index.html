@@ -117,6 +117,22 @@ td input[type=number]{width:78px;padding:7px 8px;min-height:38px;text-align:cent
 footer{margin-top:26px;text-align:center;color:var(--muted);font-size:12.5px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:#111827;color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:all .25s;z-index:50}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+/* grades lock */
+.lockcard{max-width:380px;margin:0 auto;text-align:center;padding:26px 20px}
+.lockicon{width:56px;height:56px;border-radius:50%;background:var(--blue-soft);color:var(--blue);display:grid;place-items:center;margin:0 auto 12px}
+.lockicon svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lockcard h2{font-size:19px;margin:0 0 4px}
+.pininput{text-align:center;font-size:26px;letter-spacing:.5em;padding-left:calc(12px + .5em);max-width:240px;margin:16px auto 6px;display:block;font-weight:700}
+.pinerr{color:var(--red);font-size:13.5px;min-height:20px;font-weight:600;margin-bottom:8px}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:280px;margin:0 auto}
+.key{border:1px solid var(--border);background:#fff;border-radius:14px;min-height:56px;font-size:22px;font-weight:600;cursor:pointer;transition:background .12s,transform .06s;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.key:hover{background:#f3f4f6}.key:active{background:#e5e7eb;transform:scale(.97)}
+.key.alt{font-size:14px;color:var(--muted);font-weight:700}
+.lockcard .btn.primary{width:100%;max-width:280px;margin-top:12px;min-height:46px}
+.lockbar{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-bottom:10px}
+.lockbar .hint{margin-right:auto;font-size:12.5px;color:var(--muted)}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.shake{animation:shake .3s}
 .empty{color:var(--muted);font-size:14px;padding:8px 0}
 @media (max-width:640px){
   .wrap{padding:14px 12px 40px}
@@ -194,19 +210,10 @@ var CHECKIN = {time:"6:55 PM", title:"Daily progress check-in", mins:5};
 function dur(m){ return m >= 60 ? (m % 60 ? (m/60).toFixed(1) : m/60) + " hr" + (m >= 120 ? "s" : "") : m + " min"; }
 var RULES = ["School comes first","Consistency beats intensity","No guilt for missed sessions","Evidence matters (save notes, drafts, links)","Understand before memorising","Investing stays educational"];
 
-var DEFAULT_GRADES = [
-  {name:"English", s1:72, target:95, core:1},
-  {name:"Economics", s1:78, target:95, core:2},
-  {name:"Sociology & Anthropology", s1:79, target:95, core:3},
-  {name:"Mathematics", s1:80, target:95, core:4},
-  {name:"Pancasila", s1:86, target:95},
-  {name:"Bahasa Indonesia", s1:86, target:95},
-  {name:"Mandarin", s1:88, target:95},
-  {name:"Moral Education", s1:89, target:95},
-  {name:"Physical Education", s1:90, target:95},
-  {name:"Christian Religion", s1:95, target:98},
-  {name:"Informatics", s1:95, target:98}
-];
+/* Default Semester 1 grades are stored only as ciphertext (PBKDF2-SHA-256 + AES-256-GCM). */
+var GRADES_BLOB = {"salt": "FdgUOsRGfjUP54c2Z5C6UA==", "iv": "2BUTzGhiPQfpeslb", "ct": "oB4BMr2VnLZ5Byi1RXqluQiQRV80XXcvRh2gqJPB/BhngH6S77wCUrsmwRKHIT3Q2BTFfeM+q61QHdrw1BtC4RSq0NcCgQf7kLzur2FmtswjQory4cMx/QcY/yh4W39Ac0TTMxSYSAoTao1x94Oa7GmVNr1/1pLCsl8XWStIV0ikt3vOo3vn7knAdSYv2ScwS+ybmfRVBSo8yJpevcPRdWhz7fr7Jy53Tpjy6TFu6bphB6W8W4IMuW5yXYjbNZQNNqJkANUne5mro8qCQgJbu1tH/MYCxPJJacXz+yY4koCEHQfgll2thGl7ch5Nxb5JSgH/ueA4bPPhTKgLyBdwUiKaT44zynBL5T+GgDMeJVMJ9GVtTezKtpgZi+KZvNJiqlW7a7h+DGc20MW/1S9REhHxcg1tzE5PNL/VrK490CJeDsVWXJsPDGQ/k4QunB5mwAEbnA6Vfkc8DDqpIqg64a9Qibvg/oMWR+DuhICQxhh/NFYE+Mz7gCSSiXb1e6Jaana7SfDlOclHTdw4kqwH5ISDIL4hs2KpuwYUUsNeffTqOEXFkC3aCxKSsqa0cAj/epD3uwmWYP/uNervhjdSkH2eumVfTqJMHa4pHTZyHyXJR3Fw9uHeUid6zViPxvXbjSaii1SVj8P+Tfyi44S8D/lA8uyZwS1KNN7mz2lN5dCndPn9xk/IYlDZCYsO7mZZyxks/p/Lf6MihC8Qat38MuNwJDJ+HyuG5ejoZcWooudXbTOg8GXdG+rRTHo="};
+var GRADES_ITER = 200000;
+var SUBJECT_NAMES = ["English","Economics","Sociology & Anthropology","Mathematics","Pancasila","Bahasa Indonesia","Mandarin","Moral Education","Physical Education","Christian Religion","Informatics"];
 var PROGRAMMES = [
   {id:"english", name:"English — Priority 1", items:[
     "Grammar: tenses","Grammar: articles","Grammar: prepositions","Grammar: sentence structures",
@@ -230,7 +237,6 @@ function defaults(){
     mins: {},            /* same key -> logged minutes */
     notes: {},           /* same key -> note */
     checkins: [],        /* {date, accomplished, priorities, future, at} */
-    grades: JSON.parse(JSON.stringify(DEFAULT_GRADES)),
     prog: {},            /* programme item id -> true */
     unis: [
       {id:uid(), name:"NTU Singapore", priority:"Very High", programme:"Bachelor of Applied Computing in Finance (Crypto Asset & Blockchain specialisation)", requirements:"", prereqs:"", scholarships:"", english:"Personal target: IELTS Academic 7.0 (min 6.5 per band)", documents:"", deadlines:"", status:"Researching"},
@@ -254,7 +260,7 @@ function load(){
 function merge(d, s){
   if (!s || typeof s !== "object") return d;
   ["done","mins","notes","prog","ui"].forEach(function(k){ if (s[k] && typeof s[k]==="object") d[k] = s[k]; });
-  ["checkins","grades","unis","mistakes"].forEach(function(k){ if (Array.isArray(s[k])) d[k] = s[k]; });
+  ["checkins","unis","mistakes"].forEach(function(k){ if (Array.isArray(s[k])) d[k] = s[k]; });
   if (s.research && typeof s.research === "object"){
     d.research.company = s.research.company || "";
     if (Array.isArray(s.research.sections)) for (var i=0;i<REPORT_SECTIONS.length;i++){ var x = s.research.sections[i]; if (x) d.research.sections[i] = {done:!!x.done, note:x.note||""}; }
@@ -262,7 +268,73 @@ function merge(d, s){
   }
   return d;
 }
-function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){ toast("Could not save (storage full or blocked)"); } }
+var gradesEnc = null;      /* encrypted edited grades {salt, iv, ct} */
+var legacyGrades = null;   /* plaintext grades saved by the previous version or imported while locked; kept in memory only */
+var gradesUnlocked = false, gradesKey = null, gradesKeySalt = null, unlockedGrades = null, gradesGoal = 0;
+function persistable(){
+  var o = Object.assign({}, state);
+  delete o.grades;
+  if (gradesEnc) o.gradesEnc = gradesEnc;
+  return o;
+}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(persistable())); } catch(e){ toast("Could not save (storage full or blocked)"); } }
+/* Pick up stored encrypted grades and scrub any legacy plaintext grades from storage. */
+(function initGradesStore(){
+  try {
+    var raw = localStorage.getItem(KEY); if (!raw) return;
+    var s = JSON.parse(raw);
+    if (s && s.gradesEnc && s.gradesEnc.ct) gradesEnc = s.gradesEnc;
+    if (s && Array.isArray(s.grades)) { legacyGrades = s.grades; save(); }
+  } catch(e){}
+})();
+
+/* ---------- grades crypto ---------- */
+var te = new TextEncoder(), td = new TextDecoder();
+function b64e(buf){ var b = new Uint8Array(buf), s = ""; for (var i=0;i<b.length;i++) s += String.fromCharCode(b[i]); return btoa(s); }
+function b64d(str){ var s = atob(str), b = new Uint8Array(s.length); for (var i=0;i<s.length;i++) b[i] = s.charCodeAt(i); return b; }
+async function deriveGradesKey(pin, saltB64){
+  var base = await crypto.subtle.importKey("raw", te.encode(pin), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2", salt:b64d(saltB64), iterations:GRADES_ITER, hash:"SHA-256"}, base, {name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]);
+}
+async function decryptGrades(key, blob){
+  var pt = await crypto.subtle.decrypt({name:"AES-GCM", iv:b64d(blob.iv)}, key, b64d(blob.ct));
+  return JSON.parse(td.decode(pt));
+}
+async function encryptGrades(){
+  if (!gradesUnlocked || !gradesKey) return;
+  var iv = crypto.getRandomValues(new Uint8Array(12));
+  var ct = await crypto.subtle.encrypt({name:"AES-GCM", iv:iv}, gradesKey, te.encode(JSON.stringify({goal:gradesGoal, grades:unlockedGrades})));
+  gradesEnc = {salt:gradesKeySalt, iv:b64e(iv), ct:b64e(ct)};
+  legacyGrades = null;
+  save();
+}
+async function unlockGrades(pin){
+  if (!crypto.subtle) throw new Error("nocrypto");
+  var blob = gradesEnc || GRADES_BLOB;
+  var key = await deriveGradesKey(pin, blob.salt);
+  var data = await decryptGrades(key, blob); /* throws if the PIN is wrong (GCM auth tag fails) */
+  gradesKey = key; gradesKeySalt = blob.salt;
+  unlockedGrades = Array.isArray(data.grades) ? data.grades : [];
+  gradesGoal = num(data.goal);
+  gradesUnlocked = true;
+  if (legacyGrades && !gradesEnc){
+    /* carry over edits saved in plaintext by the previous version, then store them encrypted */
+    /* merge legacy edits onto the full default list (a partial legacy list must not drop subjects) */
+    var merged = unlockedGrades.map(function(g){ return Object.assign({}, g); });
+    legacyGrades.forEach(function(g, i){
+      var idx = -1;
+      if (g && g.name) merged.forEach(function(m, k){ if (idx < 0 && m.name === g.name) idx = k; });
+      if (idx < 0 && i < merged.length) idx = i;
+      if (idx >= 0) merged[idx] = Object.assign({}, merged[idx], g); else if (g) merged.push(g);
+    });
+    unlockedGrades = merged;
+    await encryptGrades();
+  }
+}
+function lockGrades(){
+  gradesUnlocked = false; gradesKey = null; gradesKeySalt = null; unlockedGrades = null; gradesGoal = 0;
+  var v = $("#view-grades"); if (v) v.innerHTML = "";
+}
 
 /* ---------- helpers ---------- */
 function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
@@ -454,17 +526,65 @@ function bindWeek(v, mon){
 
 /* ================= GRADES ================= */
 function num(x){ var n = parseFloat(x); return isFinite(n) ? n : 0; }
-function avgOf(key){ var g = state.grades; if (!g.length) return 0; return g.reduce(function(a,x){ return a + num(x[key]); }, 0) / g.length; }
+function avgOf(key){ var g = unlockedGrades || []; if (!g.length) return 0; return g.reduce(function(a,x){ return a + num(x[key]); }, 0) / g.length; }
 function heroGrades(){
-  var a = avgOf("s1"), t = avgOf("target"), gap = 95 - a;
-  return '<div class="row between"><div><div class="muted small">Current average (Semester 1)</div><div class="row" style="gap:0;align-items:baseline"><span class="hero-num">'+a.toFixed(2)+'</span><span class="arrow">→</span><span class="hero-num" style="color:var(--blue)">95.00+</span></div>' +
+  var a = avgOf("s1"), t = avgOf("target"), gap = gradesGoal - a, G = gradesGoal.toFixed(2);
+  return '<div class="row between"><div><div class="muted small">Current average (Semester 1)</div><div class="row" style="gap:0;align-items:baseline"><span class="hero-num">'+a.toFixed(2)+'</span><span class="arrow">→</span><span class="hero-num" style="color:var(--blue)">'+G+'+</span></div>' +
     '<div class="small muted" style="margin-top:4px">Average of your targets: '+t.toFixed(2)+'</div></div>' +
-    '<div class="chips">'+(gap > 0 ? '<span class="chip amber">Gap to 95: '+gap.toFixed(2)+'</span>' : '<span class="chip green">Target reached 🎉</span>')+'</div></div>';
+    '<div class="chips">'+(gap > 0 ? '<span class="chip amber">Gap to '+Math.round(gradesGoal)+': '+gap.toFixed(2)+'</span>' : '<span class="chip green">Target reached 🎉</span>')+'</div></div>';
 }
 var progOpen = {};
 function renderGrades(){
+  if (!gradesUnlocked) { renderLock(); return; }
+  renderGradesUnlocked();
+}
+function renderLock(){
   var v = $("#view-grades");
-  var rows = state.grades.map(function(g, i){
+  var keys = ["1","2","3","4","5","6","7","8","9","clear","0","back"];
+  v.innerHTML = '<div class="card lockcard"><div class="lockicon"><svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>' +
+    '<h2>Grades are locked</h2><p class="muted small" style="margin:0">Enter your 6-digit PIN to view and edit your scores.</p>' +
+    '<input class="pininput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" id="pinInput" aria-label="6-digit PIN" placeholder="••••••">' +
+    '<div class="pinerr" id="pinErr" role="alert"></div>' +
+    '<div class="keypad">'+keys.map(function(k){
+      if (k === "clear") return '<button type="button" class="key alt" data-key="clear" aria-label="Clear">Clear</button>';
+      if (k === "back") return '<button type="button" class="key alt" data-key="back" aria-label="Backspace">⌫</button>';
+      return '<button type="button" class="key" data-key="'+k+'">'+k+'</button>';
+    }).join("")+'</div>' +
+    '<button type="button" class="btn primary" id="pinUnlock">Unlock</button></div>';
+  var inp = $("#pinInput"), err = $("#pinErr"), busy = false;
+  function setVal(x){ inp.value = x.replace(/\D/g, "").slice(0,6); }
+  async function attempt(){
+    if (busy) return;
+    var pin = inp.value;
+    if (pin.length !== 6){ err.textContent = "Enter all 6 digits."; return; }
+    busy = true; err.textContent = "";
+    try {
+      await unlockGrades(pin);
+      inp.value = "";
+      if (currentTab === "grades") renderGrades();
+    } catch(e){
+      inp.value = "";
+      err.textContent = (e && e.message === "nocrypto") ? "Unlocking needs a secure (https) connection." : "Incorrect PIN. Try again.";
+      var c = $(".lockcard"); if (c){ c.classList.remove("shake"); void c.offsetWidth; c.classList.add("shake"); }
+      inp.focus({preventScroll:true});
+    }
+    busy = false;
+  }
+  $$(".key", v).forEach(function(b){ b.onclick = function(){
+    var k = b.dataset.key; err.textContent = "";
+    if (k === "clear") setVal("");
+    else if (k === "back") setVal(inp.value.slice(0,-1));
+    else setVal(inp.value + k);
+    if (inp.value.length === 6 && k !== "clear" && k !== "back") attempt();
+  }; });
+  inp.addEventListener("input", function(){ setVal(inp.value); err.textContent = ""; if (inp.value.length === 6) attempt(); });
+  inp.addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); attempt(); } });
+  $("#pinUnlock").onclick = attempt;
+  setTimeout(function(){ if (window.matchMedia && window.matchMedia("(pointer:fine)").matches) inp.focus({preventScroll:true}); }, 30);
+}
+function renderGradesUnlocked(){
+  var v = $("#view-grades");
+  var rows = unlockedGrades.map(function(g, i){
     return '<tr><td>'+(g.core?'<span class="rank">'+g.core+'</span>':'')+esc(g.name)+'</td>' +
       '<td><input type="number" min="0" max="100" step="0.1" inputmode="decimal" value="'+esc(g.s1)+'" data-g="'+i+'" data-k="s1" aria-label="'+esc(g.name)+' Semester 1"></td>' +
       '<td><input type="number" min="0" max="100" step="0.1" inputmode="decimal" value="'+esc(g.target)+'" data-g="'+i+'" data-k="target" aria-label="'+esc(g.name)+' target"></td>' +
@@ -476,15 +596,17 @@ function renderGrades(){
       p.items.map(function(it, j){ var on = !!state.prog[p.id+"-"+j]; return '<div class="check-item'+(on?' done':'')+'" data-item="'+p.id+"-"+j+'" role="checkbox" aria-checked="'+on+'" tabindex="0">'+box(on)+'<span class="ci-text">'+esc(it)+'</span></div>'; }).join("") +
       (p.note ? '<p class="small muted" style="margin:10px 0 0">'+esc(p.note)+'</p>' : '') + '</div></details>';
   }).join("");
-  v.innerHTML = '<div class="card" id="gradeHero">'+heroGrades()+'</div>' +
+  v.innerHTML = '<div class="lockbar"><span class="hint">Grades unlocked for this visit. They lock again on reload.</span><button class="btn sm" id="lockGradesBtn">Lock Grades</button></div><div class="card" id="gradeHero">'+heroGrades()+'</div>' +
     '<div class="card"><h2>Semester 1 vs Semester 2 target</h2><div class="tablewrap"><table><thead><tr><th>Subject</th><th>Sem 1</th><th>Sem 2 target</th><th>Gap</th></tr></thead><tbody>'+rows+'</tbody></table></div>' +
     '<p class="small muted" style="margin:10px 0 0"><span class="rank">1</span>–<span class="rank">4</span> Core priorities: English, Economics, Sociology &amp; Anthropology, Mathematics. Others: maintain or raise.</p></div>' +
     '<h2 style="font-size:15px;margin:18px 4px 10px">Core subject programmes</h2>' + progs;
   $$("input[data-g]", v).forEach(function(inp){ inp.onchange = function(){
-    var i = +inp.dataset.g, k = inp.dataset.k; state.grades[i][k] = inp.value.trim() === "" ? 0 : num(inp.value); save();
+    if (!gradesUnlocked) return;
+    var i = +inp.dataset.g, k = inp.dataset.k; unlockedGrades[i][k] = inp.value.trim() === "" ? 0 : num(inp.value); encryptGrades();
     $("#gradeHero").innerHTML = heroGrades();
-    var g = state.grades[i], gp = num(g.target)-num(g.s1); $('[data-gap="'+i+'"]').textContent = gp > 0 ? "+"+gp.toFixed(1).replace(/\.0$/,"") : "—";
+    var g = unlockedGrades[i], gp = num(g.target)-num(g.s1); $('[data-gap="'+i+'"]').textContent = gp > 0 ? "+"+gp.toFixed(1).replace(/\.0$/,"") : "—";
   }; });
+  var lb = $("#lockGradesBtn"); if (lb) lb.onclick = function(){ lockGrades(); renderGrades(); };
   $$("details[data-prog]", v).forEach(function(d){ d.addEventListener("toggle", function(){ progOpen[d.dataset.prog] = d.open; }); });
   $$(".check-item", v).forEach(function(el){
     function go(){ var id = el.dataset.item; if (state.prog[id]) delete state.prog[id]; else state.prog[id] = true; save(); renderGrades(); }
@@ -526,7 +648,7 @@ function renderNotes(){
   var secDone = r.sections.filter(function(s){ return s.done; }).length;
   v.innerHTML =
     '<details class="card" data-n="mistakes"'+(notesOpen.mistakes?' open':'')+'><summary><span>Mistake Log</span><span class="tag" style="margin-left:auto">'+openN+' open · '+(state.mistakes.length-openN)+' mastered</span></summary><div class="body">' +
-      '<div class="grid2"><div><label class="f">Subject</label><input type="text" id="mSub" list="subjList" placeholder="e.g. English"><datalist id="subjList">'+state.grades.map(function(g){ return '<option value="'+esc(g.name)+'">'; }).join("")+'</datalist></div>' +
+      '<div class="grid2"><div><label class="f">Subject</label><input type="text" id="mSub" list="subjList" placeholder="e.g. English"><datalist id="subjList">'+SUBJECT_NAMES.map(function(n){ return '<option value="'+esc(n)+'">'; }).join("")+'</datalist></div>' +
       '<div><label class="f">Topic</label><input type="text" id="mTop" placeholder="e.g. Articles"></div></div>' +
       '<label class="f">Mistake</label><textarea id="mMis" placeholder="What went wrong?"></textarea>' +
       '<label class="f">Fix / Lesson</label><textarea id="mFix" placeholder="How to avoid it next time"></textarea>' +
@@ -581,11 +703,13 @@ function renderNotes(){
   $$("[data-srcdel]", v).forEach(function(b){ b.onclick = function(){ r.sources.splice(+b.dataset.srcdel, 1); save(); var y = window.scrollY; renderNotes(); window.scrollTo(0,y); }; });
   $("#expBtn").onclick = exportJSON;
   $("#impBtn").onclick = function(){ $("#importFile").click(); };
-  $("#resetBtn").onclick = function(){ if (confirm("Reset everything to defaults? Export a backup first if you want to keep your data.")){ state = defaults(); save(); weekOffset = 0; toast("Reset to defaults"); render(currentTab); } };
+  $("#resetBtn").onclick = function(){ if (confirm("Reset everything to defaults? Export a backup first if you want to keep your data.")){ state = defaults(); gradesEnc = null; legacyGrades = null; lockGrades(); save(); weekOffset = 0; toast("Reset to defaults"); render(currentTab); } };
 }
 
 function exportJSON(){
-  var data = JSON.stringify(Object.assign({exportedAt:new Date().toISOString(), app:"PROJECT 95 v2"}, state), null, 2);
+  var base = persistable();
+  if (gradesUnlocked){ delete base.gradesEnc; base.grades = unlockedGrades; base.gradesGoal = gradesGoal; }
+  var data = JSON.stringify(Object.assign({exportedAt:new Date().toISOString(), app:"PROJECT 95 v2"}, base), null, 2);
   var blob = new Blob([data], {type:"application/json"});
   var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "project95-backup-"+wibISO()+".json";
   document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
@@ -594,12 +718,18 @@ function exportJSON(){
 $("#importFile").addEventListener("change", function(){
   var f = this.files && this.files[0]; this.value = ""; if (!f) return;
   var rd = new FileReader();
-  rd.onload = function(){
+  rd.onload = async function(){
     try {
       var obj = JSON.parse(rd.result);
       if (!obj || typeof obj !== "object" || Array.isArray(obj)) throw new Error("bad");
       if (!confirm("Import this backup? It will replace the data currently saved in this browser.")) return;
-      state = merge(defaults(), obj); save(); toast("Backup imported"); render(currentTab);
+      state = merge(defaults(), obj);
+      if (obj.gradesEnc && obj.gradesEnc.ct) gradesEnc = obj.gradesEnc;
+      if (Array.isArray(obj.grades)){
+        if (gradesUnlocked){ unlockedGrades = obj.grades; if (obj.gradesGoal != null) gradesGoal = num(obj.gradesGoal); await encryptGrades(); }
+        else legacyGrades = obj.grades;
+      }
+      save(); toast("Backup imported"); render(currentTab);
     } catch(e){ alert("That file is not a valid Project 95 backup."); }
   };
   rd.readAsText(f);
