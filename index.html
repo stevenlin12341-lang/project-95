@@ -108,8 +108,9 @@ td input[type=number]{width:78px;padding:7px 8px;min-height:38px;text-align:cent
 .sess{display:flex;align-items:center;gap:10px;padding:8px 0;flex-wrap:wrap}
 .sess .tap{display:flex;align-items:center;gap:10px;flex:1;min-width:200px;cursor:pointer;min-height:40px}
 .sess.done .s-title{color:var(--muted);text-decoration:line-through}
-.sess .mins{width:84px;display:flex;align-items:center;gap:4px}
-.sess .mins input{width:64px;padding:6px 6px;min-height:36px;text-align:center}
+.sess .mins{min-width:84px;display:flex;align-items:center;gap:4px}
+.sess .mins .small{white-space:nowrap;flex:0 0 auto}
+.sess .mins input{width:64px;flex:0 0 64px;padding:6px 6px;min-height:36px;text-align:center}
 .sess .note{flex-basis:100%;padding-left:36px}
 .sess .note input{min-height:36px;padding:6px 10px;font-size:13.5px}
 .rings{display:flex;gap:18px;justify-content:space-around;flex-wrap:wrap;text-align:center}
@@ -156,6 +157,10 @@ footer{margin-top:26px;text-align:center;color:var(--muted);font-size:12.5px}
 }
 /* cloud sync */
 .hdrright{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.hdrctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.langsw{display:inline-flex;gap:2px;background:#eceef2;border-radius:999px;padding:3px}
+.langsw button{border:0;background:transparent;color:var(--muted);border-radius:999px;padding:5px 10px;font-size:12.5px;font-weight:700;cursor:pointer;min-height:30px;min-width:38px;transition:background .15s,color .15s;-webkit-tap-highlight-color:transparent}
+.langsw button[aria-pressed="true"]{background:#fff;color:var(--blue);box-shadow:0 1px 3px rgba(17,24,39,.1)}
 .syncpill{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--border);background:#fff;color:var(--muted);border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:600;cursor:pointer;min-height:34px;box-shadow:var(--shadow);transition:background .15s}
 .syncpill:hover{background:#f9fafb}
 .syncpill::before{content:"";width:8px;height:8px;border-radius:50%;background:#9ca3af;flex:0 0 8px}
@@ -185,7 +190,8 @@ input[type=email]:focus,input[type=password]:focus{border-color:var(--blue);box-
 .syncacct{display:flex;align-items:center;gap:10px;border:1px solid var(--border);border-radius:12px;padding:10px 12px;background:#fafbfc;word-break:break-all}
 .syncacct .dot{width:10px;height:10px;border-radius:50%;background:var(--blue);flex:0 0 10px}
 .syncacct .dot.ok{background:var(--green)}.syncacct .dot.warn{background:var(--amber)}
-@media (max-width:640px){ .hdrright{align-items:flex-start;width:100%;flex-direction:row;justify-content:space-between;align-items:center} .modal{align-items:flex-end;padding:0} .modalbox{max-width:none;border-radius:18px 18px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom))} }
+@media (max-width:640px){ .hdrright{align-items:flex-start;width:100%;flex-direction:row;justify-content:space-between;align-items:center} .hdrctl{gap:6px} .langsw button{padding:5px 8px;min-width:34px} }
+@media (max-width:640px){ .hdrright{align-items:flex-start} .modal{align-items:flex-end;padding:0} .modalbox{max-width:none;border-radius:18px 18px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom))} }
 </style>
 </head>
 <body>
@@ -197,7 +203,14 @@ input[type=email]:focus,input[type=password]:focus{border-color:var(--blue);box-
     </div>
     <div class="hdrright">
       <div class="sub" id="hdrDate"></div>
-      <button type="button" class="syncpill signedout" id="syncPill" aria-haspopup="dialog" aria-label="Cloud Sync: Sign in to sync"><span class="lbl">Sign in to sync</span></button>
+      <div class="hdrctl">
+        <div class="langsw" id="langSwitch" role="group" aria-label="Language">
+          <button type="button" data-lang="en" aria-pressed="true" lang="en">EN</button>
+          <button type="button" data-lang="id" aria-pressed="false" lang="id">ID</button>
+          <button type="button" data-lang="zh" aria-pressed="false" lang="zh-CN">中文</button>
+        </div>
+        <button type="button" class="syncpill signedout" id="syncPill" aria-haspopup="dialog" aria-label="Cloud Sync: Sign in to sync"><span class="lbl">Sign in to sync</span></button>
+      </div>
     </div>
   </header>
 
@@ -215,7 +228,7 @@ input[type=email]:focus,input[type=password]:focus{border-color:var(--blue);box-
     <section class="view" id="view-notes"></section>
   </main>
 
-  <footer>Project 95 · All times in WIB (Asia/Jakarta) · Data is saved in this browser and, when you sign in to Cloud Sync, synced across your devices.</footer>
+  <footer id="appFooter">Project 95 · All times in WIB (Asia/Jakarta) · Data is saved in this browser and, when you sign in to Cloud Sync, synced across your devices.</footer>
 </div>
 <div class="toast" id="toast" role="status"></div>
 <input type="file" id="importFile" accept="application/json,.json" hidden>
@@ -256,7 +269,7 @@ var SESSIONS = [
   {time:"7:00 PM", title:"Other subjects + weekly evaluation", mins:120}
 ];
 var CHECKIN = {time:"6:55 PM", title:"Daily progress check-in", mins:5};
-function dur(m){ return m >= 60 ? (m % 60 ? (m/60).toFixed(1) : m/60) + " hr" + (m >= 120 ? "s" : "") : m + " min"; }
+function dur(m){ if (m < 60) return m + " " + t("min"); var h = m % 60 ? (m/60).toFixed(1) : m/60; if (lang() === "id") h = String(h).replace(".", ","); return h + " " + (m >= 120 ? t("hrs") : t("hr")); }
 var RULES = ["School comes first","Consistency beats intensity","No guilt for missed sessions","Evidence matters (save notes, drafts, links)","Understand before memorising","Investing stays educational"];
 
 /* Default Semester 1 grades are stored only as ciphertext (PBKDF2-SHA-256 + AES-256-GCM). */
@@ -291,10 +304,246 @@ function defaults(){
     research: {company:"", sections: REPORT_SECTIONS.map(function(){return {done:false, note:""};}), sources:[]},
     ui: {},
     /* Standard recurring Monday–Sunday week. Keys are weekday indexes ("0|c" = Monday check-in, "0|s" = Monday session). */
-    week: {id:"", done:{}, mins:{}, notes:{}}
+    week: {id:"", done:{}, mins:{}, notes:{}},
+    lang: "en"          /* UI language: en | id | zh */
   };
 }
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+/* ---------- language (EN / ID / 中文) ---------- */
+var LANGS = ["en","id","zh"];
+var I18N = {
+en: {
+ subtitle:"90-Day Master Plan · Version 2.0",
+ days:["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],
+ tab_today:"Today", tab_week:"This week", tab_grades:"Grades", tab_notes:"Notes & Research",
+ today:"Today", allTimes:"All times WIB (Asia/Jakarta)",
+ doneOf:"{p} / 2 done",
+ msg_done:"All done for today. Great work!", msg_half:"Halfway there: 1 of 2 done.", msg_none:"Tap a task when you finish it.",
+ todaysTasks:"Today's tasks", schoolFirst:"School always comes first. If there is an exam or urgent assignment, move the session.",
+ checkinTitle:"Daily progress check-in", dailyCheckin:"Daily 5-min check-in", savedToday:"Saved today",
+ q1:"What did I accomplish today?", q2:"Tomorrow's school priorities", q3:"One task toward my future",
+ saveCheckin:"Save check-in", saveAgain:"Saving again replaces today's entry.", recentCheckins:"Recent check-ins", checkinN:"Check-in #{n}",
+ accomplished:"Accomplished:", schoolPriorities:"School priorities:", futureTask:"Future task:", noCheckins:"No check-ins yet.",
+ rules:["School comes first","Consistency beats intensity","No guilt for missed sessions","Evidence matters (save notes, drafts, links)","Understand before memorising","Investing stays educational"],
+ sessions:[
+  {time:"7:00 PM", title:"English grammar & writing"},
+  {time:"7:00 PM", title:"Mathematics"},
+  {time:"7:00 PM", title:"IELTS & IALF practice"},
+  {time:"7:00 PM", title:"Economics + finance fundamentals"},
+  {time:"7:00 PM", title:"Sociology + blockchain/programming"},
+  {time:"8:00 AM", title:"Fintech research + Mathematics/Economics"},
+  {time:"7:00 PM", title:"Other subjects + weekly evaluation"}],
+ checkinTime:"6:55 PM",
+ daySession:"{day} session", done:"Done", tapFinish:"Tap to finish",
+ hr:"hr", hrs:"hrs", min:"min",
+ sessionsWord:"sessions", sessionsDone:"Sessions done", sessionsSub:"7 main sessions + 7 daily check-ins", weeklyGoal:"12-hour weekly goal", hoursSub:"hours logged / 12.0h",
+ monSun:"Monday – Sunday", weekSub:"Standard weekly schedule · starts fresh every Monday", resetWeek:"Reset week",
+ resetWeekConfirm:"Reset this week? All ticks, logged minutes and quick notes for Monday – Sunday will be cleared.",
+ weekNote:"Logged minutes fill in automatically with the planned length when you tick a session; edit them anytime. Missed a session? Resume at the next one, no guilt.",
+ loggedMinutes:"Logged minutes", quickNote:"Quick note…",
+ gradesLocked:"Grades are locked", gradesLockedSub:"Enter your 6-digit PIN to view and edit your scores.", pinAria:"6-digit PIN", clear:"Clear", backspace:"Backspace", unlock:"Unlock",
+ enterAll:"Enter all 6 digits.", wrongPin:"Incorrect PIN. Try again.", needsHttps:"Unlocking needs a secure (https) connection.",
+ unlockedHint:"Grades unlocked for this visit. They lock again on reload.", lockGrades:"Lock Grades",
+ currentAvg:"Current average (Semester 1)", avgTargets:"Average of your targets: {t}", gapTo:"Gap to {g}: {n}", targetReached:"Target reached 🎉",
+ semTable:"Semester 1 vs Semester 2 target", thSubject:"Subject", thSem1:"Sem 1", thTarget:"Sem 2 target", thGap:"Gap", sem1Aria:"Semester 1", targetAria:"target",
+ coreNote:"Core priorities: English, Economics, Sociology & Anthropology, Mathematics. Others: maintain or raise.", coreProgrammes:"Core subject programmes",
+ subjects:{"English":"English","Economics":"Economics","Sociology & Anthropology":"Sociology & Anthropology","Mathematics":"Mathematics","Pancasila":"Pancasila","Bahasa Indonesia":"Bahasa Indonesia","Mandarin":"Mandarin","Moral Education":"Moral Education","Physical Education":"Physical Education","Christian Religion":"Christian Religion","Informatics":"Informatics"},
+ progs:{
+  english:{name:"English — Priority 1", items:["Grammar: tenses","Grammar: articles","Grammar: prepositions","Grammar: sentence structures","Writing Week 1: sentence construction","Writing Week 2: compound and complex sentences","Writing Week 3: topic sentences and supporting arguments","Writing Week 4: complete body paragraphs","Writing Week 5+: full IELTS Task 2 essays and timed practice","IALF Listening Day 1","IALF Listening Day 2","IALF Listening Day 3","IALF Listening Day 4","IALF Listening Day 5","Reading: comprehension, vocabulary and question techniques"], note:"IELTS Academic 7.0 (no component below 6.5) is a personal preparation target, not an extra admission requirement."},
+  maths:{name:"Mathematics — Priority 4", items:["Polynomial algebra","Circles","Exponential & logarithmic equations"], note:"Learning loop: identify weak topics → review concepts → worked examples → independent exercises → timed assessments."},
+  econ:{name:"Economics — Priority 2", items:["Accounting fundamentals","Debit & credit","Financial transactions","Account classification","Financial statements","Economic concepts"]},
+  soc:{name:"Sociology & Anthropology — Priority 3", items:["Concept summaries","Key theories","Active recall","Real-world examples","Exam practice"]}},
+ mistakeLog:"Mistake Log", openMastered:"{o} open · {m} mastered", topic:"Topic", mistake:"Mistake", fixLesson:"Fix / Lesson",
+ phSubject:"e.g. English", phTopic:"e.g. Articles", phMistake:"What went wrong?", phFix:"How to avoid it next time", addMistake:"Add to mistake log",
+ filterBy:"Filter by subject", allSubjects:"All subjects", general:"General", open:"Open", mastered:"Mastered", mistakeLbl:"Mistake:", fixLbl:"Fix:",
+ markOpen:"Mark open", markMastered:"Mark mastered", delete:"Delete", noMistakes:"No mistakes logged yet.", noMistakesSubject:"No mistakes logged for this subject yet.", deleteMistakeConfirm:"Delete this mistake entry?",
+ reportTitle:"Fintech / Blockchain Research Report", sectionsTag:"{n} / 10 sections", targetCompany:"Target company", phCompany:"e.g. Indodax", sections:"Sections",
+ reportSections:["Company introduction","Product & services","Target customers","Business model","Revenue generation","Competitors","Technology","Financial performance","Risks & limitations","Conclusion"],
+ phSectionNotes:"Notes for this section…", sources:"Sources", phTitle:"Title", openLink:"Open", noSources:"No sources yet. Aim for 4–5 credible sources with title and link.", addSource:"+ Add source",
+ backup:"Backup & Transfer", backupText:"Sign in to Cloud Sync (top of the page) to keep your iPhone, iPad and desktop on the same data automatically. You can also export a JSON file on one device and import it on the other.",
+ exportJson:"Export JSON", importJson:"Import JSON", resetDefaults:"Reset to Defaults",
+ resetConfirm:"Reset everything to defaults? Export a backup first if you want to keep your data.", importConfirm:"Import this backup? It will replace the data currently saved in this browser.", invalidBackup:"That file is not a valid Project 95 backup.",
+ toastNoSave:"Could not save (storage full or blocked)", toastNeedAnswer:"Write at least one answer first", toastCheckinSaved:"Check-in saved", toastWeekReset:"Week reset",
+ toastDescribe:"Describe the mistake first", toastMistakeLogged:"Mistake logged", toastResetDone:"Reset to defaults", toastExported:"Backup exported", toastImported:"Backup imported",
+ syncLibFail:"Cloud sync library could not load.", syncStartFail:"Cloud sync could not start.", signInToSync:"Sign in to sync", syncing:"Syncing…", offline:"Offline", syncError:"Sync error", synced:"Synced",
+ cloudSyncAria:"Cloud Sync: {s}", errGeneric:"Something went wrong.", errOffline:"You appear to be offline. Changes are saved on this device and will sync when you're back online.",
+ errBadLogin:"Incorrect email or password.", errNotConfirmed:"Please confirm your email first: open the confirmation link Supabase sent to your inbox, then sign in.",
+ errExists:"An account with this email already exists. Try signing in instead.", errShortPass:"Password is too short. Use at least 6 characters.", errBadEmail:"Please enter a valid email address.",
+ errRate:"Too many attempts. Please wait a minute and try again.", errNoSignup:"New sign-ups are currently disabled.", notYet:"not yet",
+ cloudSync:"Cloud Sync", signedInAs:"Signed in as", yourAccount:"your account", lastSync:"Last sync: {t}",
+ syncExplain:"Your check-offs, check-ins, notes and trackers sync automatically between your devices. Grades sync only in encrypted form and still need your 6-digit PIN on each device.",
+ syncNow:"Sync now", signOut:"Sign out", close:"Close", signUpTitle:"Create account to sync", signInTitle:"Sign in to sync",
+ sameAccount:"Use the same email and password on your iPhone, iPad and desktop to share the same data.", signIn:"Sign In", createAccount:"Create Account", email:"Email", password:"Password", passHint:"At least 6 characters.",
+ syncUnavailable:"Cloud sync is unavailable right now.", enterEmailPass:"Enter your email and password.", passMin:"Password must be at least 6 characters.", creatingAccount:"Creating your account…", signingIn:"Signing in…",
+ accountCreatedSync:"Account created. Syncing…", confirmEmail:"Account created. Check your email ({email}) and tap the confirmation link, then come back and sign in.", signedInSync:"Signed in. Syncing…",
+ updatedFromCloud:"Updated from cloud", signedOut:"Signed out. Data stays on this device.",
+ footer:"Project 95 · All times in WIB (Asia/Jakarta) · Data is saved in this browser and, when you sign in to Cloud Sync, synced across your devices.", langAria:"Language"
+},
+
+id: {
+ subtitle:"Rencana Induk 90 Hari · Versi 2.0",
+ days:["Senin","Selasa","Rabu","Kamis","Jumat","Sabtu","Minggu"],
+ tab_today:"Hari ini", tab_week:"Minggu ini", tab_grades:"Nilai", tab_notes:"Catatan & Riset",
+ today:"Hari ini", allTimes:"Semua waktu dalam WIB (Asia/Jakarta)",
+ doneOf:"{p} / 2 selesai",
+ msg_done:"Semua tugas hari ini selesai. Kerja bagus!", msg_half:"Setengah jalan: 1 dari 2 selesai.", msg_none:"Ketuk tugas setelah selesai.",
+ todaysTasks:"Tugas hari ini", schoolFirst:"Sekolah selalu jadi prioritas utama. Kalau ada ujian atau tugas mendesak, pindahkan sesi belajarnya.",
+ checkinTitle:"Check-in progres harian", dailyCheckin:"Check-in harian 5 menit", savedToday:"Tersimpan hari ini",
+ q1:"Apa yang sudah saya selesaikan hari ini?", q2:"Prioritas sekolah untuk besok", q3:"Satu tugas untuk masa depan saya",
+ saveCheckin:"Simpan check-in", saveAgain:"Menyimpan lagi akan mengganti catatan hari ini.", recentCheckins:"Check-in terbaru", checkinN:"Check-in #{n}",
+ accomplished:"Diselesaikan:", schoolPriorities:"Prioritas sekolah:", futureTask:"Tugas masa depan:", noCheckins:"Belum ada check-in.",
+ rules:["Sekolah selalu utama","Konsistensi lebih penting daripada intensitas","Tidak perlu merasa bersalah jika melewatkan sesi","Bukti itu penting (simpan catatan, draf, tautan)","Pahami dulu sebelum menghafal","Investasi tetap untuk belajar"],
+ sessions:[
+  {time:"19.00", title:"Tata bahasa & menulis bahasa Inggris"},
+  {time:"19.00", title:"Matematika"},
+  {time:"19.00", title:"Latihan IELTS & IALF"},
+  {time:"19.00", title:"Ekonomi + dasar-dasar keuangan"},
+  {time:"19.00", title:"Sosiologi + blockchain/pemrograman"},
+  {time:"08.00", title:"Riset fintech + Matematika/Ekonomi"},
+  {time:"19.00", title:"Mata pelajaran lain + evaluasi mingguan"}],
+ checkinTime:"18.55",
+ daySession:"Sesi hari {day}", done:"Selesai", tapFinish:"Ketuk jika selesai",
+ hr:"jam", hrs:"jam", min:"mnt",
+ sessionsWord:"sesi", sessionsDone:"Sesi selesai", sessionsSub:"7 sesi utama + 7 check-in harian", weeklyGoal:"Target mingguan 12 jam", hoursSub:"jam tercatat / 12,0 jam",
+ monSun:"Senin – Minggu", weekSub:"Jadwal mingguan tetap · mulai baru setiap Senin", resetWeek:"Reset minggu",
+ resetWeekConfirm:"Reset minggu ini? Semua centang, menit tercatat, dan catatan singkat untuk Senin – Minggu akan dihapus.",
+ weekNote:"Menit tercatat terisi otomatis sesuai durasi yang direncanakan saat kamu mencentang sesi; ubah kapan saja. Terlewat satu sesi? Lanjutkan di sesi berikutnya, tanpa rasa bersalah.",
+ loggedMinutes:"Menit tercatat", quickNote:"Catatan singkat…",
+ gradesLocked:"Nilai terkunci", gradesLockedSub:"Masukkan PIN 6 digit untuk melihat dan mengubah nilaimu.", pinAria:"PIN 6 digit", clear:"Hapus", backspace:"Hapus satu digit", unlock:"Buka",
+ enterAll:"Masukkan ke-6 digit.", wrongPin:"PIN salah. Coba lagi.", needsHttps:"Membuka nilai memerlukan koneksi aman (https).",
+ unlockedHint:"Nilai terbuka untuk kunjungan ini. Akan terkunci lagi saat halaman dimuat ulang.", lockGrades:"Kunci Nilai",
+ currentAvg:"Rata-rata saat ini (Semester 1)", avgTargets:"Rata-rata targetmu: {t}", gapTo:"Selisih ke {g}: {n}", targetReached:"Target tercapai 🎉",
+ semTable:"Semester 1 vs target Semester 2", thSubject:"Mata pelajaran", thSem1:"Sem 1", thTarget:"Target Sem 2", thGap:"Selisih", sem1Aria:"Semester 1", targetAria:"target",
+ coreNote:"Prioritas utama: Bahasa Inggris, Ekonomi, Sosiologi & Antropologi, Matematika. Lainnya: pertahankan atau tingkatkan.", coreProgrammes:"Program mata pelajaran utama",
+ subjects:{"English":"Bahasa Inggris","Economics":"Ekonomi","Sociology & Anthropology":"Sosiologi & Antropologi","Mathematics":"Matematika","Pancasila":"Pancasila","Bahasa Indonesia":"Bahasa Indonesia","Mandarin":"Bahasa Mandarin","Moral Education":"Pendidikan Moral","Physical Education":"Pendidikan Jasmani","Christian Religion":"Pendidikan Agama Kristen","Informatics":"Informatika"},
+ progs:{
+  english:{name:"Bahasa Inggris — Prioritas 1", items:["Tata bahasa: tenses","Tata bahasa: articles","Tata bahasa: prepositions","Tata bahasa: struktur kalimat","Menulis Minggu 1: menyusun kalimat","Menulis Minggu 2: kalimat majemuk setara dan bertingkat","Menulis Minggu 3: kalimat topik dan argumen pendukung","Menulis Minggu 4: paragraf isi yang lengkap","Menulis Minggu 5+: esai IELTS Task 2 lengkap dan latihan berbatas waktu","IALF Listening Hari 1","IALF Listening Hari 2","IALF Listening Hari 3","IALF Listening Hari 4","IALF Listening Hari 5","Membaca: pemahaman, kosakata, dan teknik menjawab soal"], note:"IELTS Academic 7.0 (tidak ada komponen di bawah 6.5) adalah target persiapan pribadi, bukan syarat pendaftaran tambahan."},
+  maths:{name:"Matematika — Prioritas 4", items:["Aljabar polinomial","Lingkaran","Persamaan eksponen & logaritma"], note:"Alur belajar: kenali topik yang lemah → pelajari konsep → kerjakan contoh soal → latihan mandiri → tes berbatas waktu."},
+  econ:{name:"Ekonomi — Prioritas 2", items:["Dasar-dasar akuntansi","Debit & kredit","Transaksi keuangan","Klasifikasi akun","Laporan keuangan","Konsep ekonomi"]},
+  soc:{name:"Sosiologi & Antropologi — Prioritas 3", items:["Ringkasan konsep","Teori-teori utama","Active recall","Contoh di kehidupan nyata","Latihan soal ujian"]}},
+ mistakeLog:"Catatan Kesalahan", openMastered:"{o} belum dikuasai · {m} dikuasai", topic:"Topik", mistake:"Kesalahan", fixLesson:"Perbaikan / Pelajaran",
+ phSubject:"mis. Bahasa Inggris", phTopic:"mis. Articles", phMistake:"Apa yang salah?", phFix:"Bagaimana menghindarinya lain kali", addMistake:"Tambahkan ke catatan kesalahan",
+ filterBy:"Saring per mata pelajaran", allSubjects:"Semua mata pelajaran", general:"Umum", open:"Belum dikuasai", mastered:"Dikuasai", mistakeLbl:"Kesalahan:", fixLbl:"Perbaikan:",
+ markOpen:"Tandai belum dikuasai", markMastered:"Tandai dikuasai", delete:"Hapus", noMistakes:"Belum ada kesalahan yang dicatat.", noMistakesSubject:"Belum ada kesalahan yang dicatat untuk mata pelajaran ini.", deleteMistakeConfirm:"Hapus catatan kesalahan ini?",
+ reportTitle:"Laporan Riset Fintech / Blockchain", sectionsTag:"{n} / 10 bagian", targetCompany:"Perusahaan target", phCompany:"mis. Indodax", sections:"Bagian",
+ reportSections:["Pengenalan perusahaan","Produk & layanan","Target pelanggan","Model bisnis","Sumber pendapatan","Pesaing","Teknologi","Kinerja keuangan","Risiko & keterbatasan","Kesimpulan"],
+ phSectionNotes:"Catatan untuk bagian ini…", sources:"Sumber", phTitle:"Judul", openLink:"Buka", noSources:"Belum ada sumber. Usahakan 4–5 sumber tepercaya dengan judul dan tautan.", addSource:"+ Tambah sumber",
+ backup:"Cadangan & Pindah Data", backupText:"Masuk ke Cloud Sync (di bagian atas halaman) agar iPhone, iPad, dan desktop otomatis memakai data yang sama. Kamu juga bisa mengekspor file JSON di satu perangkat lalu mengimpornya di perangkat lain.",
+ exportJson:"Ekspor JSON", importJson:"Impor JSON", resetDefaults:"Kembalikan ke Awal",
+ resetConfirm:"Kembalikan semuanya ke pengaturan awal? Ekspor cadangan dulu jika ingin menyimpan datamu.", importConfirm:"Impor cadangan ini? Data yang tersimpan di browser ini akan diganti.", invalidBackup:"File itu bukan cadangan Project 95 yang valid.",
+ toastNoSave:"Tidak bisa menyimpan (penyimpanan penuh atau diblokir)", toastNeedAnswer:"Tulis minimal satu jawaban dulu", toastCheckinSaved:"Check-in tersimpan", toastWeekReset:"Minggu direset",
+ toastDescribe:"Jelaskan kesalahannya dulu", toastMistakeLogged:"Kesalahan dicatat", toastResetDone:"Dikembalikan ke pengaturan awal", toastExported:"Cadangan diekspor", toastImported:"Cadangan diimpor",
+ syncLibFail:"Pustaka sinkronisasi cloud gagal dimuat.", syncStartFail:"Sinkronisasi cloud gagal dimulai.", signInToSync:"Masuk untuk sinkron", syncing:"Menyinkronkan…", offline:"Offline", syncError:"Gagal sinkron", synced:"Tersinkron",
+ cloudSyncAria:"Cloud Sync: {s}", errGeneric:"Terjadi kesalahan.", errOffline:"Sepertinya kamu sedang offline. Perubahan tersimpan di perangkat ini dan akan disinkronkan saat kembali online.",
+ errBadLogin:"Email atau kata sandi salah.", errNotConfirmed:"Konfirmasi emailmu dulu: buka tautan konfirmasi yang dikirim Supabase ke kotak masukmu, lalu masuk.",
+ errExists:"Akun dengan email ini sudah ada. Coba masuk saja.", errShortPass:"Kata sandi terlalu pendek. Gunakan minimal 6 karakter.", errBadEmail:"Masukkan alamat email yang valid.",
+ errRate:"Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.", errNoSignup:"Pendaftaran akun baru sedang dinonaktifkan.", notYet:"belum pernah",
+ cloudSync:"Cloud Sync", signedInAs:"Masuk sebagai", yourAccount:"akunmu", lastSync:"Sinkron terakhir: {t}",
+ syncExplain:"Centang, check-in, catatan, dan pelacakmu tersinkron otomatis antarperangkat. Nilai hanya disinkronkan dalam bentuk terenkripsi dan tetap memerlukan PIN 6 digit di setiap perangkat.",
+ syncNow:"Sinkronkan sekarang", signOut:"Keluar", close:"Tutup", signUpTitle:"Buat akun untuk sinkron", signInTitle:"Masuk untuk sinkron",
+ sameAccount:"Gunakan email dan kata sandi yang sama di iPhone, iPad, dan desktop untuk berbagi data yang sama.", signIn:"Masuk", createAccount:"Buat Akun", email:"Email", password:"Kata sandi", passHint:"Minimal 6 karakter.",
+ syncUnavailable:"Sinkronisasi cloud sedang tidak tersedia.", enterEmailPass:"Masukkan email dan kata sandimu.", passMin:"Kata sandi minimal 6 karakter.", creatingAccount:"Membuat akunmu…", signingIn:"Sedang masuk…",
+ accountCreatedSync:"Akun dibuat. Menyinkronkan…", confirmEmail:"Akun dibuat. Cek emailmu ({email}) dan ketuk tautan konfirmasi, lalu kembali dan masuk.", signedInSync:"Berhasil masuk. Menyinkronkan…",
+ updatedFromCloud:"Diperbarui dari cloud", signedOut:"Keluar. Data tetap tersimpan di perangkat ini.",
+ footer:"Project 95 · Semua waktu dalam WIB (Asia/Jakarta) · Data tersimpan di browser ini dan, jika kamu masuk ke Cloud Sync, disinkronkan ke semua perangkatmu.", langAria:"Bahasa"
+},
+
+zh: {
+ subtitle:"90 天总体规划 · 第 2.0 版",
+ days:["星期一","星期二","星期三","星期四","星期五","星期六","星期日"],
+ tab_today:"今天", tab_week:"本周", tab_grades:"成绩", tab_notes:"笔记与研究",
+ today:"今天", allTimes:"所有时间均为 WIB（雅加达时间）",
+ doneOf:"已完成 {p} / 2",
+ msg_done:"今天的任务全部完成，做得好！", msg_half:"完成一半：已完成 1 / 2。", msg_none:"完成任务后点一下即可。",
+ todaysTasks:"今日任务", schoolFirst:"学校永远第一。如果有考试或紧急作业，请调整学习时段。",
+ checkinTitle:"每日进度打卡", dailyCheckin:"每日 5 分钟打卡", savedToday:"今天已保存",
+ q1:"今天我完成了什么？", q2:"明天的学校重点", q3:"一项面向未来的任务",
+ saveCheckin:"保存打卡", saveAgain:"再次保存会替换今天的记录。", recentCheckins:"最近的打卡", checkinN:"打卡 #{n}",
+ accomplished:"已完成：", schoolPriorities:"学校重点：", futureTask:"未来任务：", noCheckins:"还没有打卡记录。",
+ rules:["学校永远第一","坚持比强度更重要","错过学习时段不必自责","重视证据（保存笔记、草稿和链接）","先理解，再记忆","投资学习仅作教育用途"],
+ sessions:[
+  {time:"19:00", title:"英语语法与写作"},
+  {time:"19:00", title:"数学"},
+  {time:"19:00", title:"IELTS 与 IALF 练习"},
+  {time:"19:00", title:"经济学 + 金融基础"},
+  {time:"19:00", title:"社会学 + 区块链/编程"},
+  {time:"08:00", title:"金融科技研究 + 数学/经济学"},
+  {time:"19:00", title:"其他科目 + 每周总结"}],
+ checkinTime:"18:55",
+ daySession:"{day}学习时段", done:"已完成", tapFinish:"点按完成",
+ hr:"小时", hrs:"小时", min:"分钟",
+ sessionsWord:"项", sessionsDone:"已完成项目", sessionsSub:"7 个主要学习时段 + 7 次每日打卡", weeklyGoal:"每周 12 小时目标", hoursSub:"已记录小时 / 12.0 小时",
+ monSun:"星期一 – 星期日", weekSub:"固定每周计划 · 每周一重新开始", resetWeek:"重置本周",
+ resetWeekConfirm:"要重置本周吗？星期一至星期日的所有勾选、记录分钟和简短笔记都会被清除。",
+ weekNote:"勾选学习时段时，记录分钟会自动填入计划时长，之后可随时修改。错过了某个时段？从下一个时段继续，不必自责。",
+ loggedMinutes:"记录分钟", quickNote:"简短笔记…",
+ gradesLocked:"成绩已锁定", gradesLockedSub:"输入 6 位 PIN 码以查看和编辑成绩。", pinAria:"6 位 PIN 码", clear:"清除", backspace:"退格", unlock:"解锁",
+ enterAll:"请输入全部 6 位数字。", wrongPin:"PIN 码错误，请重试。", needsHttps:"解锁需要安全连接（https）。",
+ unlockedHint:"成绩在本次访问期间已解锁，重新加载页面后会再次锁定。", lockGrades:"锁定成绩",
+ currentAvg:"当前平均分（第一学期）", avgTargets:"目标平均分：{t}", gapTo:"距 {g} 还差：{n}", targetReached:"已达成目标 🎉",
+ semTable:"第一学期 vs 第二学期目标", thSubject:"科目", thSem1:"第一学期", thTarget:"第二学期目标", thGap:"差距", sem1Aria:"第一学期", targetAria:"目标",
+ coreNote:"核心重点科目：英语、经济学、社会学与人类学、数学。其他科目：保持或提高。", coreProgrammes:"核心科目学习计划",
+ subjects:{"English":"英语","Economics":"经济学","Sociology & Anthropology":"社会学与人类学","Mathematics":"数学","Pancasila":"潘查希拉","Bahasa Indonesia":"印度尼西亚语","Mandarin":"中文（普通话）","Moral Education":"道德教育","Physical Education":"体育","Christian Religion":"基督教宗教课","Informatics":"信息学"},
+ progs:{
+  english:{name:"英语 — 重点 1", items:["语法：时态","语法：冠词","语法：介词","语法：句子结构","写作第 1 周：造句","写作第 2 周：并列句与复合句","写作第 3 周：主题句与支撑论点","写作第 4 周：完整的主体段落","写作第 5 周起：完整的 IELTS Task 2 作文与限时练习","IALF 听力第 1 天","IALF 听力第 2 天","IALF 听力第 3 天","IALF 听力第 4 天","IALF 听力第 5 天","阅读：理解、词汇与答题技巧"], note:"IELTS 学术类 7.0（单项不低于 6.5）是个人备考目标，并非额外的录取要求。"},
+  maths:{name:"数学 — 重点 4", items:["多项式代数","圆","指数方程与对数方程"], note:"学习流程：找出薄弱知识点 → 复习概念 → 学习例题 → 独立练习 → 限时测验。"},
+  econ:{name:"经济学 — 重点 2", items:["会计基础","借方与贷方","财务交易","账户分类","财务报表","经济学概念"]},
+  soc:{name:"社会学与人类学 — 重点 3", items:["概念总结","主要理论","主动回忆","现实案例","考试练习"]}},
+ mistakeLog:"错题记录", openMastered:"{o} 待掌握 · {m} 已掌握", topic:"主题", mistake:"错误", fixLesson:"改正 / 经验",
+ phSubject:"例如：英语", phTopic:"例如：冠词", phMistake:"哪里出错了？", phFix:"下次如何避免", addMistake:"添加到错题记录",
+ filterBy:"按科目筛选", allSubjects:"所有科目", general:"通用", open:"待掌握", mastered:"已掌握", mistakeLbl:"错误：", fixLbl:"改正：",
+ markOpen:"标为待掌握", markMastered:"标为已掌握", delete:"删除", noMistakes:"还没有错题记录。", noMistakesSubject:"这个科目还没有错题记录。", deleteMistakeConfirm:"要删除这条错题记录吗？",
+ reportTitle:"金融科技 / 区块链研究报告", sectionsTag:"{n} / 10 部分", targetCompany:"目标公司", phCompany:"例如：Indodax", sections:"各部分",
+ reportSections:["公司简介","产品与服务","目标客户","商业模式","收入来源","竞争对手","技术","财务表现","风险与局限","结论"],
+ phSectionNotes:"这一部分的笔记…", sources:"资料来源", phTitle:"标题", openLink:"打开", noSources:"还没有资料来源。建议准备 4–5 个可靠来源，包含标题和链接。", addSource:"+ 添加来源",
+ backup:"备份与迁移", backupText:"登录云同步（页面顶部），即可让 iPhone、iPad 和电脑自动保持相同数据。你也可以在一台设备上导出 JSON 文件，再在另一台设备上导入。",
+ exportJson:"导出 JSON", importJson:"导入 JSON", resetDefaults:"恢复默认设置",
+ resetConfirm:"要将所有内容恢复为默认设置吗？如果想保留数据，请先导出备份。", importConfirm:"要导入这个备份吗？此浏览器中当前保存的数据将被替换。", invalidBackup:"该文件不是有效的 Project 95 备份。",
+ toastNoSave:"无法保存（存储空间已满或被阻止）", toastNeedAnswer:"请至少填写一项", toastCheckinSaved:"打卡已保存", toastWeekReset:"本周已重置",
+ toastDescribe:"请先描述这个错误", toastMistakeLogged:"错题已记录", toastResetDone:"已恢复默认设置", toastExported:"备份已导出", toastImported:"备份已导入",
+ syncLibFail:"云同步组件加载失败。", syncStartFail:"云同步无法启动。", signInToSync:"登录以同步", syncing:"同步中…", offline:"离线", syncError:"同步出错", synced:"已同步",
+ cloudSyncAria:"云同步：{s}", errGeneric:"出了点问题。", errOffline:"你似乎处于离线状态。更改已保存在此设备上，恢复联网后会自动同步。",
+ errBadLogin:"邮箱或密码错误。", errNotConfirmed:"请先确认邮箱：打开 Supabase 发送到你收件箱的确认链接，然后再登录。",
+ errExists:"该邮箱已注册账户，请直接登录。", errShortPass:"密码太短，请至少使用 6 个字符。", errBadEmail:"请输入有效的邮箱地址。",
+ errRate:"尝试次数过多，请稍等一分钟后再试。", errNoSignup:"目前已关闭新用户注册。", notYet:"尚未同步",
+ cloudSync:"云同步", signedInAs:"当前登录", yourAccount:"你的账户", lastSync:"上次同步：{t}",
+ syncExplain:"你的勾选、打卡、笔记和记录会在各设备之间自动同步。成绩仅以加密形式同步，在每台设备上仍需输入 6 位 PIN 码。",
+ syncNow:"立即同步", signOut:"退出登录", close:"关闭", signUpTitle:"创建账户以同步", signInTitle:"登录以同步",
+ sameAccount:"在 iPhone、iPad 和电脑上使用相同的邮箱和密码，即可共享相同的数据。", signIn:"登录", createAccount:"创建账户", email:"邮箱", password:"密码", passHint:"至少 6 个字符。",
+ syncUnavailable:"云同步暂时不可用。", enterEmailPass:"请输入邮箱和密码。", passMin:"密码至少需要 6 个字符。", creatingAccount:"正在创建账户…", signingIn:"正在登录…",
+ accountCreatedSync:"账户已创建，正在同步…", confirmEmail:"账户已创建。请查看邮箱（{email}）并点击确认链接，然后回来登录。", signedInSync:"已登录，正在同步…",
+ updatedFromCloud:"已从云端更新", signedOut:"已退出登录。数据仍保留在此设备上。",
+ footer:"Project 95 · 所有时间均为 WIB（雅加达时间） · 数据保存在此浏览器中；登录云同步后会在你的各设备间同步。", langAria:"语言"
+}
+};
+function lang(){ var l = state && state.lang; return LANGS.indexOf(l) >= 0 ? l : "en"; }
+function t(key, vars){
+  var d = I18N[lang()], v = d[key];
+  if (v == null) v = I18N.en[key];
+  if (typeof v === "string" && vars) v = v.replace(/\{(\w+)\}/g, function(_, k){ return vars[k] != null ? vars[k] : ""; });
+  return v;
+}
+function dayName(i){ return t("days")[i]; }
+function subjectLabel(name){ var m = t("subjects"); return (m && m[name]) || name; }
+function applyLangChrome(){
+  var l = lang();
+  document.documentElement.lang = l === "zh" ? "zh-CN" : l;
+  var sub = document.querySelector(".app .sub"); if (sub) sub.textContent = t("subtitle");
+  $$(".tab").forEach(function(b){ b.textContent = t("tab_" + b.dataset.tab); });
+  var f = document.querySelector("footer"); if (f) f.textContent = t("footer");
+  var sw = document.getElementById("langSwitch");
+  if (sw){ sw.setAttribute("aria-label", t("langAria")); $$("button", sw).forEach(function(b){ b.setAttribute("aria-pressed", b.dataset.lang === l ? "true" : "false"); }); }
+}
+function setLang(l){
+  if (LANGS.indexOf(l) < 0 || l === lang()) return;
+  state.lang = l;
+  save();
+  applyLangChrome();
+  render(currentTab);
+  updateSyncPill();
+  if (!$("#syncModal").hidden) renderSyncModal();
+}
 
 /* ---------- state ---------- */
 var state = load();
@@ -313,6 +562,7 @@ function merge(d, s){
     if (Array.isArray(s.research.sources)) d.research.sources = s.research.sources;
   }
   if (typeof s.updatedAt === "string") d.updatedAt = s.updatedAt;
+  if (LANGS.indexOf(s.lang) >= 0) d.lang = s.lang;
   if (s.week && typeof s.week === "object"){
     d.week = {id: typeof s.week.id === "string" ? s.week.id : "", done:{}, mins:{}, notes:{}};
     ["done","mins","notes"].forEach(function(k){ if (s.week[k] && typeof s.week[k] === "object") d.week[k] = s.week[k]; });
@@ -330,7 +580,7 @@ function persistable(){
   if (gradesEnc) o.gradesEnc = gradesEnc;
   return o;
 }
-function writeLocal(){ try { localStorage.setItem(KEY, JSON.stringify(persistable())); } catch(e){ toast("Could not save (storage full or blocked)"); } }
+function writeLocal(){ try { localStorage.setItem(KEY, JSON.stringify(persistable())); } catch(e){ toast(t("toastNoSave")); } }
 /* Every local edit: stamp updatedAt, save on this device, and (if signed in) queue a debounced cloud upload. */
 function save(){
   state.updatedAt = new Date().toISOString();
@@ -478,7 +728,7 @@ function render(t){
   else if (t === "week") renderWeek();
   else if (t === "grades") renderGrades();
   else if (t === "notes") renderNotes();
-  $("#hdrDate").textContent = DAY_NAMES[todayIdx()] + " · WIB";
+  $("#hdrDate").textContent = dayName(todayIdx()) + " · WIB";
 }
 
 /* ================= TODAY ================= */
@@ -487,8 +737,8 @@ function taskRow(day, kind){
   var s = kind === "c" ? CHECKIN : SESSIONS[day];
   var on = isDone(day, kind);
   return '<div class="task'+(on?' done':'')+'" role="checkbox" aria-checked="'+on+'" tabindex="0" data-date="'+day+'" data-kind="'+kind+'">' +
-    box(on) + '<div><div class="t-title">'+esc(s.title)+'</div><div class="t-meta">'+s.time+' WIB · '+dur(s.mins)+(kind==="s"?" · "+DAY_NAMES[day]+" session":"")+'</div></div>' +
-    '<span class="timepill">'+(on?'Done':'Tap to finish')+'</span></div>';
+    box(on) + '<div><div class="t-title">'+esc(kind==="c" ? t("checkinTitle") : t("sessions")[day].title)+'</div><div class="t-meta">'+(kind==="c" ? t("checkinTime") : t("sessions")[day].time)+' WIB · '+dur(s.mins)+(kind==="s"?" · "+esc(t("daySession", {day: dayName(day)})):"")+'</div></div>' +
+    '<span class="timepill">'+(on?t("done"):t("tapFinish"))+'</span></div>';
 }
 function renderToday(){
   normalizeWeek(state);
@@ -500,44 +750,44 @@ function renderToday(){
   var existing = state.checkins.filter(function(c){ return c.date === today; }).slice(-1)[0] || {};
   v.innerHTML =
     '<div class="card"><div class="row between">' +
-      '<div style="flex:1;min-width:200px"><div class="muted small">Today</div>' +
-        '<div style="font-size:24px;font-weight:800;letter-spacing:-.01em">'+DAY_NAMES[di]+'</div>' +
-        '<div class="muted small">All times WIB (Asia/Jakarta)</div>' +
+      '<div style="flex:1;min-width:200px"><div class="muted small">'+t("today")+'</div>' +
+        '<div style="font-size:24px;font-weight:800;letter-spacing:-.01em">'+dayName(di)+'</div>' +
+        '<div class="muted small">'+t("allTimes")+'</div>' +
         '<div id="todayMsg" class="small" style="margin-top:10px;font-weight:600;color:'+(p===2?'var(--green)':'var(--muted)')+'">'+todayMsg(p)+'</div>' +
       '</div>' +
-      '<div id="todayRing">'+ring(pct, 132, 11, Math.round(pct*100)+"%", p+" / 2 done", p===2)+'</div>' +
+      '<div id="todayRing">'+ring(pct, 132, 11, Math.round(pct*100)+"%", t("doneOf", {p:p}), p===2)+'</div>' +
     '</div></div>' +
-    '<div class="card"><h2>Today\'s tasks</h2><div id="todayTasks">'+taskRow(di,"c")+taskRow(di,"s")+'</div>' +
-      '<p class="small muted" style="margin:10px 0 0">School always comes first. If there is an exam or urgent assignment, move the session.</p></div>' +
-    '<details class="card" id="checkinCard"'+(checkinOpen?' open':'')+'><summary>Daily 5-min check-in'+(existing.date?' <span class="tag" style="margin-left:auto">Saved today</span>':'')+'</summary><div class="body">' +
-      '<label class="f" for="ci1">What did I accomplish today?</label><textarea id="ci1">'+esc(existing.accomplished)+'</textarea>' +
-      '<label class="f" for="ci2">Tomorrow\'s school priorities</label><textarea id="ci2">'+esc(existing.priorities)+'</textarea>' +
-      '<label class="f" for="ci3">One task toward my future</label><textarea id="ci3">'+esc(existing.future)+'</textarea>' +
-      '<div class="row" style="margin-top:12px"><button class="btn primary" id="ciSave">Save check-in</button>'+(existing.date?'<span class="small muted">Saving again replaces today\'s entry.</span>':'')+'</div>' +
-      '<h3>Recent check-ins</h3>' +
-      (recent.length ? '<ul class="history">'+recent.map(function(c){ return '<li><b>Check-in #'+c._n+'</b>'+(c.date === today ? ' <span class="tag">Today</span>' : '') +
-        (c.accomplished?'<div><span class="muted">Accomplished:</span> '+esc(c.accomplished)+'</div>':'') +
-        (c.priorities?'<div><span class="muted">School priorities:</span> '+esc(c.priorities)+'</div>':'') +
-        (c.future?'<div><span class="muted">Future task:</span> '+esc(c.future)+'</div>':'') + '</li>'; }).join("")+'</ul>' : '<div class="empty">No check-ins yet.</div>') +
+    '<div class="card"><h2>'+t("todaysTasks")+'</h2><div id="todayTasks">'+taskRow(di,"c")+taskRow(di,"s")+'</div>' +
+      '<p class="small muted" style="margin:10px 0 0">'+t("schoolFirst")+'</p></div>' +
+    '<details class="card" id="checkinCard"'+(checkinOpen?' open':'')+'><summary>'+t("dailyCheckin")+(existing.date?' <span class="tag" style="margin-left:auto">'+t("savedToday")+'</span>':'')+'</summary><div class="body">' +
+      '<label class="f" for="ci1">'+t("q1")+'</label><textarea id="ci1">'+esc(existing.accomplished)+'</textarea>' +
+      '<label class="f" for="ci2">'+t("q2")+'</label><textarea id="ci2">'+esc(existing.priorities)+'</textarea>' +
+      '<label class="f" for="ci3">'+t("q3")+'</label><textarea id="ci3">'+esc(existing.future)+'</textarea>' +
+      '<div class="row" style="margin-top:12px"><button class="btn primary" id="ciSave">'+t("saveCheckin")+'</button>'+(existing.date?'<span class="small muted">'+t("saveAgain")+'</span>':'')+'</div>' +
+      '<h3>'+t("recentCheckins")+'</h3>' +
+      (recent.length ? '<ul class="history">'+recent.map(function(c){ return '<li><b>'+esc(t("checkinN", {n:c._n}))+'</b>'+(c.date === today ? ' <span class="tag">'+t("today")+'</span>' : '') +
+        (c.accomplished?'<div><span class="muted">'+t("accomplished")+'</span> '+esc(c.accomplished)+'</div>':'') +
+        (c.priorities?'<div><span class="muted">'+t("schoolPriorities")+'</span> '+esc(c.priorities)+'</div>':'') +
+        (c.future?'<div><span class="muted">'+t("futureTask")+'</span> '+esc(c.future)+'</div>':'') + '</li>'; }).join("")+'</ul>' : '<div class="empty">'+t("noCheckins")+'</div>') +
     '</div></details>' +
-    '<div class="card"><div class="rules">'+RULES.map(function(r){ return '<span>'+r+'</span>'; }).join("")+'</div></div>';
+    '<div class="card"><div class="rules">'+t("rules").map(function(r){ return '<span>'+esc(r)+'</span>'; }).join("")+'</div></div>';
 
   var cd = $("#checkinCard");
   cd.addEventListener("toggle", function(){ checkinOpen = cd.open; });
   $("#ciSave").addEventListener("click", function(){
     var a = $("#ci1").value.trim(), b = $("#ci2").value.trim(), c = $("#ci3").value.trim();
-    if (!a && !b && !c){ toast("Write at least one answer first"); return; }
+    if (!a && !b && !c){ toast(t("toastNeedAnswer")); return; }
     state.checkins = state.checkins.filter(function(x){ return x.date !== today; });
     state.checkins.push({date:today, accomplished:a, priorities:b, future:c, at:new Date().toISOString()});
     if (!isDone(di,"c")) toggle(di,"c");
-    save(); checkinOpen = true; toast("Check-in saved"); renderToday();
+    save(); checkinOpen = true; toast(t("toastCheckinSaved")); renderToday();
   });
   bindTasks(v, function(){ updateToday(); });
 }
-function todayMsg(p){ return p === 2 ? "All done for today. Great work!" : p === 1 ? "Halfway there: 1 of 2 done." : "Tap a task when you finish it."; }
+function todayMsg(p){ return p === 2 ? t("msg_done") : p === 1 ? t("msg_half") : t("msg_none"); }
 function updateToday(){
   var today = todayIdx(), p = dayProgress(today);
-  setRing($("#todayRing .ring"), p/2, Math.round(p/2*100)+"%", p+" / 2 done", p===2);
+  setRing($("#todayRing .ring"), p/2, Math.round(p/2*100)+"%", t("doneOf", {p:p}), p===2);
   var m = $("#todayMsg"); if (m){ m.textContent = todayMsg(p); m.style.color = p===2 ? "var(--green)" : "var(--muted)"; }
   var box2 = $("#todayTasks"); if (box2) box2.innerHTML = taskRow(today,"c")+taskRow(today,"s");
   bindTasks($("#view-today"), function(){ updateToday(); });
@@ -551,6 +801,7 @@ function bindTasks(root, after){
 }
 
 /* ================= THIS WEEK ================= */
+function fmtHours(h){ var x = h.toFixed(1); if (lang() === "id") x = x.replace(".", ","); return x + (lang() === "zh" ? " 小时" : lang() === "id" ? " jam" : "h"); }
 function weekStats(){
   var done = 0, mins = 0;
   for (var i=0;i<7;i++){ ["c","s"].forEach(function(k){ if (isDone(i,k)) done++; mins += loggedMins(i,k); }); }
@@ -563,24 +814,24 @@ function renderWeek(){
   var days = "";
   for (var i=0;i<7;i++){
     var s = SESSIONS[i];
-    days += '<div class="day'+(i===di?' today':'')+'"><div class="day-head"><span>'+DAY_NAMES[i]+(i===di?' <span class="chip" style="padding:2px 8px">Today</span>':'')+'</span>' +
+    days += '<div class="day'+(i===di?' today':'')+'"><div class="day-head"><span>'+dayName(i)+(i===di?' <span class="chip" style="padding:2px 8px">'+t("today")+'</span>':'')+'</span>' +
       '<span class="small muted">'+dayProgress(i)+' / 2</span></div>' +
-      sessRow(i, "c", CHECKIN.title, CHECKIN.time+" WIB · 5 min") +
-      sessRow(i, "s", s.title, s.time+" WIB · "+dur(s.mins)) + '</div>';
+      sessRow(i, "c", t("checkinTitle"), t("checkinTime")+" WIB · 5 "+t("min")) +
+      sessRow(i, "s", t("sessions")[i].title, t("sessions")[i].time+" WIB · "+dur(s.mins)) + '</div>';
   }
   v.innerHTML =
     '<div class="card"><div class="rings">' +
-      '<div><div id="wkSessions">'+ring(st.done/14, 120, 10, st.done+" / 14", "sessions", st.done===14)+'</div><div class="ringcap"><b>Sessions done</b><br>7 main sessions + 7 daily check-ins</div></div>' +
-      '<div><div id="wkHours">'+ring(st.hours/12, 120, 10, st.hours.toFixed(1)+"h", "of 12.0h", st.hours>=12)+'</div><div class="ringcap"><b>12-hour weekly goal</b><br>hours logged / 12.0h</div></div>' +
+      '<div><div id="wkSessions">'+ring(st.done/14, 120, 10, st.done+" / 14", t("sessionsWord"), st.done===14)+'</div><div class="ringcap"><b>'+t("sessionsDone")+'</b><br>'+t("sessionsSub")+'</div></div>' +
+      '<div><div id="wkHours">'+ring(st.hours/12, 120, 10, fmtHours(st.hours), t("hoursSub"), st.hours>=12)+'</div><div class="ringcap"><b>'+t("weeklyGoal")+'</b><br>'+t("hoursSub")+'</div></div>' +
     '</div></div>' +
     '<div class="card"><div class="row between">' +
-      '<div><div style="font-weight:700">Monday – Sunday</div><div class="small muted">Standard weekly schedule · starts fresh every Monday</div></div>' +
-      '<button class="btn sm" id="wkReset">Reset week</button></div>' +
+      '<div><div style="font-weight:700">'+t("monSun")+'</div><div class="small muted">'+t("weekSub")+'</div></div>' +
+      '<button class="btn sm" id="wkReset">'+t("resetWeek")+'</button></div>' +
       days +
-      '<p class="small muted" style="margin:12px 0 0">Logged minutes fill in automatically with the planned length when you tick a session; edit them anytime. Missed a session? Resume at the next one, no guilt.</p></div>';
+      '<p class="small muted" style="margin:12px 0 0">'+t("weekNote")+'</p></div>';
   $("#wkReset").onclick = function(){
-    if (!confirm("Reset this week? All ticks, logged minutes and quick notes for Monday – Sunday will be cleared.")) return;
-    resetWeekData(); save(); toast("Week reset"); renderWeek();
+    if (!confirm(t("resetWeekConfirm"))) return;
+    resetWeekData(); save(); toast(t("toastWeekReset")); renderWeek();
   };
   bindWeek(v);
 }
@@ -589,13 +840,13 @@ function sessRow(d, k, title, meta){
   var mins = w.mins[key] != null ? w.mins[key] : (on ? (k==="c"?CHECKIN.mins:SESSIONS[+d].mins) : "");
   return '<div class="sess'+(on?' done':'')+'" data-key="'+key+'">' +
     '<div class="tap" role="checkbox" aria-checked="'+on+'" tabindex="0" data-date="'+d+'" data-kind="'+k+'">'+box(on)+'<div><div class="s-title">'+esc(title)+'</div><div class="t-meta small muted">'+meta+'</div></div></div>' +
-    '<div class="mins"><input type="number" min="0" step="5" inputmode="numeric" aria-label="Logged minutes" placeholder="min" value="'+esc(mins)+'" data-mins="'+key+'"><span class="small muted">min</span></div>' +
-    '<div class="note"><input type="text" placeholder="Quick note…" aria-label="Quick note" value="'+esc(w.notes[key])+'" data-note="'+key+'"></div></div>';
+    '<div class="mins"><input type="number" min="0" step="5" inputmode="numeric" aria-label="'+t("loggedMinutes")+'" placeholder="'+t("min")+'" value="'+esc(mins)+'" data-mins="'+key+'"><span class="small muted">'+t("min")+'</span></div>' +
+    '<div class="note"><input type="text" placeholder="'+t("quickNote")+'" aria-label="'+t("quickNote")+'" value="'+esc(w.notes[key])+'" data-note="'+key+'"></div></div>';
 }
 function updateWeekRings(){
   var st = weekStats();
-  setRing($("#wkSessions .ring"), st.done/14, st.done+" / 14", "sessions", st.done===14);
-  setRing($("#wkHours .ring"), st.hours/12, st.hours.toFixed(1)+"h", "of 12.0h", st.hours>=12);
+  setRing($("#wkSessions .ring"), st.done/14, st.done+" / 14", t("sessionsWord"), st.done===14);
+  setRing($("#wkHours .ring"), st.hours/12, fmtHours(st.hours), t("hoursSub"), st.hours>=12);
 }
 function bindWeek(v){
   $$(".sess .tap", v).forEach(function(el){
@@ -609,11 +860,12 @@ function bindWeek(v){
 /* ================= GRADES ================= */
 function num(x){ var n = parseFloat(x); return isFinite(n) ? n : 0; }
 function avgOf(key){ var g = unlockedGrades || []; if (!g.length) return 0; return g.reduce(function(a,x){ return a + num(x[key]); }, 0) / g.length; }
+function fmtNum(x){ var v = Number(x).toFixed(2); return lang() === "id" ? v.replace(".", ",") : v; }
 function heroGrades(){
-  var a = avgOf("s1"), t = avgOf("target"), gap = gradesGoal - a, G = gradesGoal.toFixed(2);
-  return '<div class="row between"><div><div class="muted small">Current average (Semester 1)</div><div class="row" style="gap:0;align-items:baseline"><span class="hero-num">'+a.toFixed(2)+'</span><span class="arrow">→</span><span class="hero-num" style="color:var(--blue)">'+G+'+</span></div>' +
-    '<div class="small muted" style="margin-top:4px">Average of your targets: '+t.toFixed(2)+'</div></div>' +
-    '<div class="chips">'+(gap > 0 ? '<span class="chip amber">Gap to '+Math.round(gradesGoal)+': '+gap.toFixed(2)+'</span>' : '<span class="chip green">Target reached 🎉</span>')+'</div></div>';
+  var a = avgOf("s1"), tt = avgOf("target"), gap = gradesGoal - a, G = gradesGoal.toFixed(2);
+  return '<div class="row between"><div><div class="muted small">'+t("currentAvg")+'</div><div class="row" style="gap:0;align-items:baseline"><span class="hero-num">'+fmtNum(a)+'</span><span class="arrow">→</span><span class="hero-num" style="color:var(--blue)">'+(lang()==="id" ? G.replace(".", ",") : G)+'+</span></div>' +
+    '<div class="small muted" style="margin-top:4px">'+esc(t("avgTargets", {t: fmtNum(tt)}))+'</div></div>' +
+    '<div class="chips">'+(gap > 0 ? '<span class="chip amber">'+esc(t("gapTo", {g: Math.round(gradesGoal), n: fmtNum(gap)}))+'</span>' : '<span class="chip green">'+t("targetReached")+'</span>')+'</div></div>';
 }
 var progOpen = {};
 function renderGrades(){
@@ -624,21 +876,21 @@ function renderLock(){
   var v = $("#view-grades");
   var keys = ["1","2","3","4","5","6","7","8","9","clear","0","back"];
   v.innerHTML = '<div class="card lockcard"><div class="lockicon"><svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>' +
-    '<h2>Grades are locked</h2><p class="muted small" style="margin:0">Enter your 6-digit PIN to view and edit your scores.</p>' +
-    '<input class="pininput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" id="pinInput" aria-label="6-digit PIN" placeholder="••••••">' +
+    '<h2>'+t("gradesLocked")+'</h2><p class="muted small" style="margin:0">'+t("gradesLockedSub")+'</p>' +
+    '<input class="pininput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" id="pinInput" aria-label="'+t("pinAria")+'" placeholder="••••••">' +
     '<div class="pinerr" id="pinErr" role="alert"></div>' +
     '<div class="keypad">'+keys.map(function(k){
-      if (k === "clear") return '<button type="button" class="key alt" data-key="clear" aria-label="Clear">Clear</button>';
-      if (k === "back") return '<button type="button" class="key alt" data-key="back" aria-label="Backspace">⌫</button>';
+      if (k === "clear") return '<button type="button" class="key alt" data-key="clear" aria-label="'+t("clear")+'">'+t("clear")+'</button>';
+      if (k === "back") return '<button type="button" class="key alt" data-key="back" aria-label="'+t("backspace")+'">⌫</button>';
       return '<button type="button" class="key" data-key="'+k+'">'+k+'</button>';
     }).join("")+'</div>' +
-    '<button type="button" class="btn primary" id="pinUnlock">Unlock</button></div>';
+    '<button type="button" class="btn primary" id="pinUnlock">'+t("unlock")+'</button></div>';
   var inp = $("#pinInput"), err = $("#pinErr"), busy = false;
   function setVal(x){ inp.value = x.replace(/\D/g, "").slice(0,6); }
   async function attempt(){
     if (busy) return;
     var pin = inp.value;
-    if (pin.length !== 6){ err.textContent = "Enter all 6 digits."; return; }
+    if (pin.length !== 6){ err.textContent = t("enterAll"); return; }
     busy = true; err.textContent = "";
     try {
       await unlockGrades(pin);
@@ -646,7 +898,7 @@ function renderLock(){
       if (currentTab === "grades") renderGrades();
     } catch(e){
       inp.value = "";
-      err.textContent = (e && e.message === "nocrypto") ? "Unlocking needs a secure (https) connection." : "Incorrect PIN. Try again.";
+      err.textContent = (e && e.message === "nocrypto") ? t("needsHttps") : t("wrongPin");
       var c = $(".lockcard"); if (c){ c.classList.remove("shake"); void c.offsetWidth; c.classList.add("shake"); }
       inp.focus({preventScroll:true});
     }
@@ -667,21 +919,22 @@ function renderLock(){
 function renderGradesUnlocked(){
   var v = $("#view-grades");
   var rows = unlockedGrades.map(function(g, i){
-    return '<tr><td>'+(g.core?'<span class="rank">'+g.core+'</span>':'')+esc(g.name)+'</td>' +
-      '<td><input type="number" min="0" max="100" step="0.1" inputmode="decimal" value="'+esc(g.s1)+'" data-g="'+i+'" data-k="s1" aria-label="'+esc(g.name)+' Semester 1"></td>' +
-      '<td><input type="number" min="0" max="100" step="0.1" inputmode="decimal" value="'+esc(g.target)+'" data-g="'+i+'" data-k="target" aria-label="'+esc(g.name)+' target"></td>' +
+    return '<tr><td>'+(g.core?'<span class="rank">'+g.core+'</span>':'')+esc(subjectLabel(g.name))+'</td>' +
+      '<td><input type="number" min="0" max="100" step="0.1" inputmode="decimal" value="'+esc(g.s1)+'" data-g="'+i+'" data-k="s1" aria-label="'+esc(subjectLabel(g.name)+' '+t("sem1Aria"))+'"></td>' +
+      '<td><input type="number" min="0" max="100" step="0.1" inputmode="decimal" value="'+esc(g.target)+'" data-g="'+i+'" data-k="target" aria-label="'+esc(subjectLabel(g.name)+' '+t("targetAria"))+'"></td>' +
       '<td class="muted" data-gap="'+i+'">'+(num(g.target)-num(g.s1) > 0 ? "+"+(num(g.target)-num(g.s1)).toFixed(1).replace(/\.0$/,"") : "—")+'</td></tr>';
   }).join("");
   var progs = PROGRAMMES.map(function(p){
+    var tp = t("progs")[p.id] || {name:p.name, items:p.items, note:p.note};
     var done = p.items.filter(function(_, j){ return state.prog[p.id+"-"+j]; }).length, pct = done / p.items.length;
-    return '<details class="card" data-prog="'+p.id+'"'+(progOpen[p.id]?' open':'')+'><summary><span>'+esc(p.name)+'</span><span class="row" style="margin-left:auto;gap:8px;flex-wrap:nowrap"><span class="prog-mini'+(done===p.items.length?' full':'')+'" style="width:70px"><i style="width:'+(pct*100)+'%"></i></span><span class="small muted" style="font-weight:600">'+done+'/'+p.items.length+'</span></span></summary><div class="body">' +
-      p.items.map(function(it, j){ var on = !!state.prog[p.id+"-"+j]; return '<div class="check-item'+(on?' done':'')+'" data-item="'+p.id+"-"+j+'" role="checkbox" aria-checked="'+on+'" tabindex="0">'+box(on)+'<span class="ci-text">'+esc(it)+'</span></div>'; }).join("") +
-      (p.note ? '<p class="small muted" style="margin:10px 0 0">'+esc(p.note)+'</p>' : '') + '</div></details>';
+    return '<details class="card" data-prog="'+p.id+'"'+(progOpen[p.id]?' open':'')+'><summary><span>'+esc(tp.name)+'</span><span class="row" style="margin-left:auto;gap:8px;flex-wrap:nowrap"><span class="prog-mini'+(done===p.items.length?' full':'')+'" style="width:70px"><i style="width:'+(pct*100)+'%"></i></span><span class="small muted" style="font-weight:600">'+done+'/'+p.items.length+'</span></span></summary><div class="body">' +
+      p.items.map(function(it, j){ var on = !!state.prog[p.id+"-"+j]; return '<div class="check-item'+(on?' done':'')+'" data-item="'+p.id+"-"+j+'" role="checkbox" aria-checked="'+on+'" tabindex="0">'+box(on)+'<span class="ci-text">'+esc(tp.items[j] || it)+'</span></div>'; }).join("") +
+      (p.note ? '<p class="small muted" style="margin:10px 0 0">'+esc(tp.note || p.note)+'</p>' : '') + '</div></details>';
   }).join("");
-  v.innerHTML = '<div class="lockbar"><span class="hint">Grades unlocked for this visit. They lock again on reload.</span><button class="btn sm" id="lockGradesBtn">Lock Grades</button></div><div class="card" id="gradeHero">'+heroGrades()+'</div>' +
-    '<div class="card"><h2>Semester 1 vs Semester 2 target</h2><div class="tablewrap"><table><thead><tr><th>Subject</th><th>Sem 1</th><th>Sem 2 target</th><th>Gap</th></tr></thead><tbody>'+rows+'</tbody></table></div>' +
-    '<p class="small muted" style="margin:10px 0 0"><span class="rank">1</span>–<span class="rank">4</span> Core priorities: English, Economics, Sociology &amp; Anthropology, Mathematics. Others: maintain or raise.</p></div>' +
-    '<h2 style="font-size:15px;margin:18px 4px 10px">Core subject programmes</h2>' + progs;
+  v.innerHTML = '<div class="lockbar"><span class="hint">'+t("unlockedHint")+'</span><button class="btn sm" id="lockGradesBtn">'+t("lockGrades")+'</button></div><div class="card" id="gradeHero">'+heroGrades()+'</div>' +
+    '<div class="card"><h2>'+t("semTable")+'</h2><div class="tablewrap"><table><thead><tr><th>'+t("thSubject")+'</th><th>'+t("thSem1")+'</th><th>'+t("thTarget")+'</th><th>'+t("thGap")+'</th></tr></thead><tbody>'+rows+'</tbody></table></div>' +
+    '<p class="small muted" style="margin:10px 0 0"><span class="rank">1</span>–<span class="rank">4</span> '+t("coreNote")+'</p></div>' +
+    '<h2 style="font-size:15px;margin:18px 4px 10px">'+t("coreProgrammes")+'</h2>' + progs;
   $$("input[data-g]", v).forEach(function(inp){ inp.onchange = function(){
     if (!gradesUnlocked) return;
     var i = +inp.dataset.g, k = inp.dataset.k; unlockedGrades[i][k] = inp.value.trim() === "" ? 0 : num(inp.value); encryptGrades();
@@ -705,50 +958,50 @@ function renderNotes(){
   var openN = state.mistakes.filter(function(m){ return m.status !== "Mastered"; }).length;
   var secDone = r.sections.filter(function(s){ return s.done; }).length;
   v.innerHTML =
-    '<details class="card" data-n="mistakes"'+(notesOpen.mistakes?' open':'')+'><summary><span>Mistake Log</span><span class="tag" style="margin-left:auto">'+openN+' open · '+(state.mistakes.length-openN)+' mastered</span></summary><div class="body">' +
-      '<div class="grid2"><div><label class="f">Subject</label><input type="text" id="mSub" list="subjList" placeholder="e.g. English"><datalist id="subjList">'+SUBJECT_NAMES.map(function(n){ return '<option value="'+esc(n)+'">'; }).join("")+'</datalist></div>' +
-      '<div><label class="f">Topic</label><input type="text" id="mTop" placeholder="e.g. Articles"></div></div>' +
-      '<label class="f">Mistake</label><textarea id="mMis" placeholder="What went wrong?"></textarea>' +
-      '<label class="f">Fix / Lesson</label><textarea id="mFix" placeholder="How to avoid it next time"></textarea>' +
-      '<div style="margin-top:10px"><button class="btn primary" id="mAdd">Add to mistake log</button></div>' +
-      '<div class="row" style="margin-top:16px"><label class="small muted" for="mFilter">Filter by subject</label><select id="mFilter" style="width:auto;min-height:36px;padding:6px 10px"><option value="all">All subjects</option>'+subjects.map(function(s){ return '<option'+(s===mistakeFilter?' selected':'')+'>'+esc(s)+'</option>'; }).join("")+'</select></div>' +
+    '<details class="card" data-n="mistakes"'+(notesOpen.mistakes?' open':'')+'><summary><span>'+t("mistakeLog")+'</span><span class="tag" style="margin-left:auto">'+esc(t("openMastered", {o: openN, m: state.mistakes.length-openN}))+'</span></summary><div class="body">' +
+      '<div class="grid2"><div><label class="f">'+t("thSubject")+'</label><input type="text" id="mSub" list="subjList" placeholder="'+t("phSubject")+'"><datalist id="subjList">'+SUBJECT_NAMES.map(function(n){ return '<option value="'+esc(n)+'">'; }).join("")+'</datalist></div>' +
+      '<div><label class="f">'+t("topic")+'</label><input type="text" id="mTop" placeholder="'+t("phTopic")+'"></div></div>' +
+      '<label class="f">'+t("mistake")+'</label><textarea id="mMis" placeholder="'+t("phMistake")+'"></textarea>' +
+      '<label class="f">'+t("fixLesson")+'</label><textarea id="mFix" placeholder="'+t("phFix")+'"></textarea>' +
+      '<div style="margin-top:10px"><button class="btn primary" id="mAdd">'+t("addMistake")+'</button></div>' +
+      '<div class="row" style="margin-top:16px"><label class="small muted" for="mFilter">'+t("filterBy")+'</label><select id="mFilter" style="width:auto;min-height:36px;padding:6px 10px"><option value="all">'+t("allSubjects")+'</option>'+subjects.map(function(s){ return '<option'+(s===mistakeFilter?' selected':'')+'>'+esc(subjectLabel(s))+'</option>'; }).join("")+'</select></div>' +
       (list.length ? list.map(function(m){
-        return '<div class="mistake'+(m.status==="Mastered"?' mastered':'')+'"><div class="row between"><div><b>'+esc(m.subject||"General")+'</b>'+(m.topic?' <span class="muted">· '+esc(m.topic)+'</span>':'')+'</div><span class="tag">'+esc(m.status||"Open")+'</span></div>' +
-          (m.mistake?'<div style="margin-top:6px"><span class="muted small">Mistake:</span> '+esc(m.mistake)+'</div>':'') +
-          (m.fix?'<div><span class="muted small">Fix:</span> '+esc(m.fix)+'</div>':'') +
-          '<div class="row" style="margin-top:8px;gap:6px"><button class="btn sm" data-mt="'+esc(m.id)+'">'+(m.status==="Mastered"?'Mark open':'Mark mastered')+'</button><button class="btn sm danger" data-md="'+esc(m.id)+'">Delete</button></div></div>';
-      }).join("") : '<div class="empty">No mistakes logged'+(mistakeFilter!=="all"?' for this subject':'')+' yet.</div>') +
+        return '<div class="mistake'+(m.status==="Mastered"?' mastered':'')+'"><div class="row between"><div><b>'+esc(m.subject ? subjectLabel(m.subject) : t("general"))+'</b>'+(m.topic?' <span class="muted">· '+esc(m.topic)+'</span>':'')+'</div><span class="tag">'+esc(m.status==="Mastered" ? t("mastered") : t("open"))+'</span></div>' +
+          (m.mistake?'<div style="margin-top:6px"><span class="muted small">'+t("mistakeLbl")+'</span> '+esc(m.mistake)+'</div>':'') +
+          (m.fix?'<div><span class="muted small">'+t("fixLbl")+'</span> '+esc(m.fix)+'</div>':'') +
+          '<div class="row" style="margin-top:8px;gap:6px"><button class="btn sm" data-mt="'+esc(m.id)+'">'+(m.status==="Mastered"?t("markOpen"):t("markMastered"))+'</button><button class="btn sm danger" data-md="'+esc(m.id)+'">'+t("delete")+'</button></div></div>';
+      }).join("") : '<div class="empty">'+(mistakeFilter!=="all"?t("noMistakesSubject"):t("noMistakes"))+'</div>') +
     '</div></details>' +
 
-    '<details class="card" data-n="research"'+(notesOpen.research?' open':'')+'><summary><span>Fintech / Blockchain Research Report</span><span class="tag" style="margin-left:auto">'+secDone+' / 10 sections</span></summary><div class="body">' +
-      '<label class="f" for="rCo">Target company</label><input type="text" id="rCo" placeholder="e.g. Indodax" value="'+esc(r.company)+'">' +
+    '<details class="card" data-n="research"'+(notesOpen.research?' open':'')+'><summary><span>'+t("reportTitle")+'</span><span class="tag" style="margin-left:auto">'+esc(t("sectionsTag", {n: secDone}))+'</span></summary><div class="body">' +
+      '<label class="f" for="rCo">'+t("targetCompany")+'</label><input type="text" id="rCo" placeholder="'+t("phCompany")+'" value="'+esc(r.company)+'">' +
       '<div class="prog-mini'+(secDone===10?' full':'')+'" style="margin-top:12px"><i style="width:'+(secDone*10)+'%"></i></div>' +
-      '<h3>Sections</h3>' + r.sections.map(function(s, i){
-        return '<div class="check-item'+(s.done?' done':'')+'" style="flex-direction:column;gap:6px;cursor:default"><div class="row" style="gap:12px;cursor:pointer;width:100%" data-sec="'+i+'" role="checkbox" aria-checked="'+s.done+'" tabindex="0">'+box(s.done)+'<span class="ci-text" style="font-weight:600">'+(i+1)+'. '+REPORT_SECTIONS[i]+'</span></div>' +
-          '<textarea data-secnote="'+i+'" placeholder="Notes for this section…" style="margin-left:34px;width:calc(100% - 34px)">'+esc(s.note)+'</textarea></div>';
+      '<h3>'+t("sections")+'</h3>' + r.sections.map(function(s, i){
+        return '<div class="check-item'+(s.done?' done':'')+'" style="flex-direction:column;gap:6px;cursor:default"><div class="row" style="gap:12px;cursor:pointer;width:100%" data-sec="'+i+'" role="checkbox" aria-checked="'+s.done+'" tabindex="0">'+box(s.done)+'<span class="ci-text" style="font-weight:600">'+(i+1)+'. '+esc(t("reportSections")[i] || REPORT_SECTIONS[i])+'</span></div>' +
+          '<textarea data-secnote="'+i+'" placeholder="'+t("phSectionNotes")+'" style="margin-left:34px;width:calc(100% - 34px)">'+esc(s.note)+'</textarea></div>';
       }).join("") +
-      '<h3>Sources</h3>' +
+      '<h3>'+t("sources")+'</h3>' +
       (r.sources.length ? r.sources.map(function(s, i){
         var url = s.url || ""; var safe = /^https?:\/\//i.test(url);
-        return '<div class="src"><input type="text" placeholder="Title" value="'+esc(s.title)+'" data-src="'+i+'" data-f="title"><input type="url" placeholder="https://…" value="'+esc(url)+'" data-src="'+i+'" data-f="url"><div class="del row" style="gap:4px;flex-wrap:nowrap">'+(safe?'<a class="btn sm" href="'+esc(url)+'" target="_blank" rel="noopener">Open</a>':'')+'<button class="btn sm danger" data-srcdel="'+i+'">✕</button></div></div>';
-      }).join("") : '<div class="empty">No sources yet. Aim for 4–5 credible sources with title and link.</div>') +
-      '<div style="margin-top:10px"><button class="btn sm" id="srcAdd">+ Add source</button></div>' +
+        return '<div class="src"><input type="text" placeholder="'+t("phTitle")+'" value="'+esc(s.title)+'" data-src="'+i+'" data-f="title"><input type="url" placeholder="https://…" value="'+esc(url)+'" data-src="'+i+'" data-f="url"><div class="del row" style="gap:4px;flex-wrap:nowrap">'+(safe?'<a class="btn sm" href="'+esc(url)+'" target="_blank" rel="noopener">'+t("openLink")+'</a>':'')+'<button class="btn sm danger" data-srcdel="'+i+'">✕</button></div></div>';
+      }).join("") : '<div class="empty">'+t("noSources")+'</div>') +
+      '<div style="margin-top:10px"><button class="btn sm" id="srcAdd">'+t("addSource")+'</button></div>' +
     '</div></details>' +
 
-    '<details class="card" data-n="backup"'+(notesOpen.backup?' open':'')+'><summary>Backup &amp; Transfer</summary><div class="body">' +
-      '<p class="small muted" style="margin-top:0">Sign in to Cloud Sync (top of the page) to keep your iPhone, iPad and desktop on the same data automatically. You can also export a JSON file on one device and import it on the other.</p>' +
-      '<div class="row"><button class="btn primary" id="expBtn">Export JSON</button><button class="btn" id="impBtn">Import JSON</button><button class="btn danger" id="resetBtn">Reset to Defaults</button></div>' +
+    '<details class="card" data-n="backup"'+(notesOpen.backup?' open':'')+'><summary>'+t("backup")+'</summary><div class="body">' +
+      '<p class="small muted" style="margin-top:0">'+t("backupText")+'</p>' +
+      '<div class="row"><button class="btn primary" id="expBtn">'+t("exportJson")+'</button><button class="btn" id="impBtn">'+t("importJson")+'</button><button class="btn danger" id="resetBtn">'+t("resetDefaults")+'</button></div>' +
     '</div></details>';
 
   $$("details[data-n]", v).forEach(function(d){ d.addEventListener("toggle", function(){ notesOpen[d.dataset.n] = d.open; }); });
   $("#mAdd").onclick = function(){
     var s = $("#mSub").value.trim(), t = $("#mTop").value.trim(), m = $("#mMis").value.trim(), f = $("#mFix").value.trim();
-    if (!m && !t){ toast("Describe the mistake first"); return; }
-    state.mistakes.push({id:uid(), subject:s, topic:t, mistake:m, fix:f, status:"Open", date:wibISO()}); save(); toast("Mistake logged"); renderNotes();
+    if (!m && !t){ toast(t("toastDescribe")); return; }
+    state.mistakes.push({id:uid(), subject:s, topic:t, mistake:m, fix:f, status:"Open", date:wibISO()}); save(); toast(t("toastMistakeLogged")); renderNotes();
   };
   $("#mFilter").onchange = function(){ mistakeFilter = this.value; var y = window.scrollY; renderNotes(); window.scrollTo(0,y); };
   $$("[data-mt]", v).forEach(function(b){ b.onclick = function(){ state.mistakes.forEach(function(m){ if (m.id === b.dataset.mt) m.status = m.status === "Mastered" ? "Open" : "Mastered"; }); save(); var y = window.scrollY; renderNotes(); window.scrollTo(0,y); }; });
-  $$("[data-md]", v).forEach(function(b){ b.onclick = function(){ if (confirm("Delete this mistake entry?")){ state.mistakes = state.mistakes.filter(function(m){ return m.id !== b.dataset.md; }); save(); var y = window.scrollY; renderNotes(); window.scrollTo(0,y); } }; });
+  $$("[data-md]", v).forEach(function(b){ b.onclick = function(){ if (confirm(t("deleteMistakeConfirm"))){ state.mistakes = state.mistakes.filter(function(m){ return m.id !== b.dataset.md; }); save(); var y = window.scrollY; renderNotes(); window.scrollTo(0,y); } }; });
   $("#rCo").onchange = function(){ r.company = this.value; save(); };
   $$("[data-sec]", v).forEach(function(el){
     function go(){ var i = +el.dataset.sec; r.sections[i].done = !r.sections[i].done; save(); var y = window.scrollY; renderNotes(); window.scrollTo(0,y); }
@@ -760,7 +1013,7 @@ function renderNotes(){
   $$("[data-srcdel]", v).forEach(function(b){ b.onclick = function(){ r.sources.splice(+b.dataset.srcdel, 1); save(); var y = window.scrollY; renderNotes(); window.scrollTo(0,y); }; });
   $("#expBtn").onclick = exportJSON;
   $("#impBtn").onclick = function(){ $("#importFile").click(); };
-  $("#resetBtn").onclick = function(){ if (confirm("Reset everything to defaults? Export a backup first if you want to keep your data.")){ state = defaults(); gradesEnc = null; legacyGrades = null; lockGrades(); save(); toast("Reset to defaults"); render(currentTab); } };
+  $("#resetBtn").onclick = function(){ if (confirm(t("resetConfirm"))){ var keepLang = lang(); state = defaults(); state.lang = keepLang; gradesEnc = null; legacyGrades = null; lockGrades(); save(); toast(t("toastResetDone")); render(currentTab); } };
 }
 
 function exportJSON(){
@@ -770,7 +1023,7 @@ function exportJSON(){
   var blob = new Blob([data], {type:"application/json"});
   var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "project95-backup.json";
   document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
-  toast("Backup exported");
+  toast(t("toastExported"));
 }
 $("#importFile").addEventListener("change", function(){
   var f = this.files && this.files[0]; this.value = ""; if (!f) return;
@@ -779,15 +1032,17 @@ $("#importFile").addEventListener("change", function(){
     try {
       var obj = JSON.parse(rd.result);
       if (!obj || typeof obj !== "object" || Array.isArray(obj)) throw new Error("bad");
-      if (!confirm("Import this backup? It will replace the data currently saved in this browser.")) return;
+      if (!confirm(t("importConfirm"))) return;
+      var keepLang2 = lang();
       state = merge(defaults(), obj);
+      if (LANGS.indexOf(obj.lang) < 0) state.lang = keepLang2;
       if (obj.gradesEnc && obj.gradesEnc.ct) gradesEnc = obj.gradesEnc;
       if (Array.isArray(obj.grades)){
         if (gradesUnlocked){ unlockedGrades = obj.grades; if (obj.gradesGoal != null) gradesGoal = num(obj.gradesGoal); await encryptGrades(); }
         else legacyGrades = obj.grades;
       }
-      save(); toast("Backup imported"); render(currentTab);
-    } catch(e){ alert("That file is not a valid Project 95 backup."); }
+      save(); toast(t("toastImported")); render(currentTab);
+    } catch(e){ alert(t("invalidBackup")); }
   };
   rd.readAsText(f);
 });
@@ -807,10 +1062,10 @@ function localTs(){ return tsMs(state.updatedAt); }
 function nowISO(){ return new Date().toISOString(); }
 
 function initCloud(){
-  if (!window.supabase || typeof window.supabase.createClient !== "function"){ syncMsg = "Cloud sync library could not load."; updateSyncPill(); return; }
+  if (!window.supabase || typeof window.supabase.createClient !== "function"){ syncMsg = t("syncLibFail"); updateSyncPill(); return; }
   try {
     sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
-  } catch(e){ sb = null; syncMsg = "Cloud sync could not start."; updateSyncPill(); return; }
+  } catch(e){ sb = null; syncMsg = t("syncStartFail"); updateSyncPill(); return; }
   sb.auth.onAuthStateChange(function(event, session){
     /* defer so we never call Supabase from inside its own auth callback */
     setTimeout(function(){ handleSession(session, event); }, 0);
@@ -832,18 +1087,18 @@ function handleSession(session, event){
 
 function setSync(s, msg){ syncStatus = s; syncMsg = msg || ""; updateSyncPill(); if (!$("#syncModal").hidden && sbUser) renderSyncModal(); }
 function statusLabel(){
-  if (!sbUser) return "Sign in to sync";
-  if (syncStatus === "syncing") return "Syncing…";
-  if (syncStatus === "offline") return "Offline";
-  if (syncStatus === "error") return "Sync error";
-  return "Synced";
+  if (!sbUser) return t("signInToSync");
+  if (syncStatus === "syncing") return t("syncing");
+  if (syncStatus === "offline") return t("offline");
+  if (syncStatus === "error") return t("syncError");
+  return t("synced");
 }
 function updateSyncPill(){
   var b = $("#syncPill"); if (!b) return;
   var st = sbUser ? syncStatus : "signedout";
   b.className = "syncpill " + st;
   b.querySelector(".lbl").textContent = statusLabel();
-  b.setAttribute("aria-label", "Cloud Sync: " + statusLabel());
+  b.setAttribute("aria-label", t("cloudSyncAria", {s: statusLabel()}));
 }
 
 /* Build the cloud copy: ONLY encrypted grades (gradesEnc) ever leave the device. */
@@ -890,15 +1145,15 @@ function isNetworkErr(e){
   return /fetch|network|Load failed|offline|timeout/i.test(m);
 }
 function friendlyErr(e){
-  var m = String((e && (e.message || e.error_description || e.msg)) || e || "Something went wrong.");
-  if (isNetworkErr(e)) return "You appear to be offline. Changes are saved on this device and will sync when you're back online.";
-  if (/invalid login credentials/i.test(m)) return "Incorrect email or password.";
-  if (/email not confirmed/i.test(m)) return "Please confirm your email first: open the confirmation link Supabase sent to your inbox, then sign in.";
-  if (/already registered|already exists/i.test(m)) return "An account with this email already exists. Try signing in instead.";
-  if (/password should be at least|weak password/i.test(m)) return "Password is too short. Use at least 6 characters.";
-  if (/unable to validate email|invalid email|invalid format/i.test(m)) return "Please enter a valid email address.";
-  if (/rate limit|too many/i.test(m)) return "Too many attempts. Please wait a minute and try again.";
-  if (/signups not allowed/i.test(m)) return "New sign-ups are currently disabled.";
+  var m = String((e && (e.message || e.error_description || e.msg)) || e || t("errGeneric"));
+  if (isNetworkErr(e)) return t("errOffline");
+  if (/invalid login credentials/i.test(m)) return t("errBadLogin");
+  if (/email not confirmed/i.test(m)) return t("errNotConfirmed");
+  if (/already registered|already exists/i.test(m)) return t("errExists");
+  if (/password should be at least|weak password/i.test(m)) return t("errShortPass");
+  if (/unable to validate email|invalid email|invalid format/i.test(m)) return t("errBadEmail");
+  if (/rate limit|too many/i.test(m)) return t("errRate");
+  if (/signups not allowed/i.test(m)) return t("errNoSignup");
   return m;
 }
 
@@ -919,7 +1174,7 @@ async function syncNow(reason){
       if (cloudTs > localTs()){
         await applyCloud(cs, row.updated_at || cs.updatedAt);
         lastSyncAt = new Date(); setSync("synced");
-        if (reason === "manual") toast("Updated from cloud");
+        if (reason === "manual") toast(t("updatedFromCloud"));
       } else if (localTs() > cloudTs || pushDirty){
         await pushLocal();
       } else { lastSyncAt = new Date(); setSync("synced"); }
@@ -935,10 +1190,11 @@ async function syncNow(reason){
 }
 
 async function applyCloud(cs, updatedAt){
-  var prevEnc = gradesEnc;
+  var prevEnc = gradesEnc, prevLang = lang();
   var keepUpdatedAt = updatedAt || cs.updatedAt || nowISO();
   state = merge(defaults(), cs);
   state.updatedAt = keepUpdatedAt;
+  if (LANGS.indexOf(cs.lang) < 0) state.lang = prevLang;
   gradesEnc = (cs.gradesEnc && cs.gradesEnc.ct && cs.gradesEnc.iv && cs.gradesEnc.salt) ? {salt:cs.gradesEnc.salt, iv:cs.gradesEnc.iv, ct:cs.gradesEnc.ct} : null;
   if (Array.isArray(cs.grades)) legacyGrades = cs.grades; /* never expected; kept in memory only, scrubbed below */
   writeLocal();
@@ -953,6 +1209,8 @@ async function applyCloud(cs, updatedAt){
       gradesGoal = num(data.goal);
     } catch(e){ lockGrades(); }
   }
+  applyLangChrome();
+  if (!$("#syncModal").hidden) renderSyncModal();
   rerenderClean();
 }
 /* Re-render without losing what the user is typing. */
@@ -977,35 +1235,35 @@ function closeSyncModal(){
   $("#syncModal").hidden = true; document.body.classList.remove("modalopen");
   if (modalReturnFocus && modalReturnFocus.focus) modalReturnFocus.focus({preventScroll:true});
 }
-function fmtWhen(d){ if (!d) return "not yet"; return new Intl.DateTimeFormat("en-GB", {timeZone:TZ, day:"numeric", month:"short", hour:"2-digit", minute:"2-digit", hour12:false}).format(d) + " WIB"; }
+function fmtWhen(d){ if (!d) return t("notYet"); return new Intl.DateTimeFormat("en-GB", {timeZone:TZ, day:"numeric", month:"short", hour:"2-digit", minute:"2-digit", hour12:false}).format(d) + " WIB"; }
 function renderSyncModal(statusHtml){
   var body = $("#syncModalBody");
   if (sbUser){
     var cls = syncStatus === "synced" ? "ok" : (syncStatus === "offline" || syncStatus === "error") ? "warn" : "";
-    body.innerHTML = '<h2 id="syncTitle">Cloud Sync</h2>' +
-      '<div class="syncacct"><span class="dot '+cls+'"></span><div><div class="small muted">Signed in as</div><b>'+esc(sbUser.email || "your account")+'</b></div><span class="tag" style="margin-left:auto">'+esc(statusLabel())+'</span></div>' +
-      '<p class="small muted" style="margin:10px 0 0">Last sync: '+esc(fmtWhen(lastSyncAt))+'</p>' +
+    body.innerHTML = '<h2 id="syncTitle">'+t("cloudSync")+'</h2>' +
+      '<div class="syncacct"><span class="dot '+cls+'"></span><div><div class="small muted">'+t("signedInAs")+'</div><b>'+esc(sbUser.email || t("yourAccount"))+'</b></div><span class="tag" style="margin-left:auto">'+esc(statusLabel())+'</span></div>' +
+      '<p class="small muted" style="margin:10px 0 0">'+esc(t("lastSync", {t: fmtWhen(lastSyncAt)}))+'</p>' +
       (syncMsg ? '<div class="syncmsg warn" role="status">'+esc(syncMsg)+'</div>' : '') +
-      '<p class="small muted">Your check-offs, check-ins, notes and trackers sync automatically between your devices. Grades sync only in encrypted form and still need your 6-digit PIN on each device.</p>' +
-      '<div class="row" style="margin-top:12px"><button class="btn primary" id="syncNowBtn">Sync now</button><button class="btn danger" id="syncOutBtn">Sign out</button><button class="btn" data-close style="margin-left:auto">Close</button></div>';
-    $("#syncNowBtn").onclick = async function(){ this.disabled = true; await syncNow("manual"); var b = $("#syncNowBtn"); if (b) b.disabled = false; if (syncStatus === "synced") toast("Synced"); };
+      '<p class="small muted">'+t("syncExplain")+'</p>' +
+      '<div class="row" style="margin-top:12px"><button class="btn primary" id="syncNowBtn">'+t("syncNow")+'</button><button class="btn danger" id="syncOutBtn">'+t("signOut")+'</button><button class="btn" data-close style="margin-left:auto">'+t("close")+'</button></div>';
+    $("#syncNowBtn").onclick = async function(){ this.disabled = true; await syncNow("manual"); var b = $("#syncNowBtn"); if (b) b.disabled = false; if (syncStatus === "synced") toast(t("synced")); };
     $("#syncOutBtn").onclick = async function(){
       this.disabled = true;
       try { if (pushDirty) await pushLocal(); } catch(e){}
       try { await sb.auth.signOut(); } catch(e){}
-      sbUser = null; setSync("signedout"); closeSyncModal(); toast("Signed out. Data stays on this device.");
+      sbUser = null; setSync("signedout"); closeSyncModal(); toast(t("signedOut"));
     };
   } else {
     var signup = syncMode === "signup";
-    body.innerHTML = '<h2 id="syncTitle">'+(signup ? 'Create account' : 'Sign in')+' to sync</h2>' +
-      '<p class="small muted" style="margin:0 0 12px">Use the same email and password on your iPhone, iPad and desktop to share the same data.</p>' +
-      '<div class="seg" role="tablist"><button type="button" role="tab" data-mode="signin" aria-selected="'+(!signup)+'">Sign In</button><button type="button" role="tab" data-mode="signup" aria-selected="'+signup+'">Create Account</button></div>' +
+    body.innerHTML = '<h2 id="syncTitle">'+(signup ? t("signUpTitle") : t("signInTitle"))+'</h2>' +
+      '<p class="small muted" style="margin:0 0 12px">'+t("sameAccount")+'</p>' +
+      '<div class="seg" role="tablist"><button type="button" role="tab" data-mode="signin" aria-selected="'+(!signup)+'">'+t("signIn")+'</button><button type="button" role="tab" data-mode="signup" aria-selected="'+signup+'">'+t("createAccount")+'</button></div>' +
       '<form id="syncForm" novalidate>' +
-      '<label class="f" for="syncEmail">Email</label><input type="email" id="syncEmail" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" required>' +
-      '<label class="f" for="syncPass">Password</label><input type="password" id="syncPass" autocomplete="'+(signup ? 'new-password' : 'current-password')+'" minlength="6" required>' +
-      (signup ? '<div class="small muted" style="margin-top:4px">At least 6 characters.</div>' : '') +
-      '<div class="syncmsg" id="syncFormMsg" role="status">'+(statusHtml || (!sb ? esc(syncMsg || "Cloud sync is unavailable right now.") : ''))+'</div>' +
-      '<button type="submit" class="btn primary" id="syncSubmit" style="width:100%;margin-top:6px"'+(sb ? '' : ' disabled')+'>'+(signup ? 'Create Account' : 'Sign In')+'</button>' +
+      '<label class="f" for="syncEmail">'+t("email")+'</label><input type="email" id="syncEmail" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" required>' +
+      '<label class="f" for="syncPass">'+t("password")+'</label><input type="password" id="syncPass" autocomplete="'+(signup ? 'new-password' : 'current-password')+'" minlength="6" required>' +
+      (signup ? '<div class="small muted" style="margin-top:4px">'+t("passHint")+'</div>' : '') +
+      '<div class="syncmsg" id="syncFormMsg" role="status">'+(statusHtml || (!sb ? esc(syncMsg || t("syncUnavailable")) : ''))+'</div>' +
+      '<button type="submit" class="btn primary" id="syncSubmit" style="width:100%;margin-top:6px"'+(sb ? '' : ' disabled')+'>'+(signup ? t("createAccount") : t("signIn"))+'</button>' +
       '</form>';
     $$("[data-mode]", body).forEach(function(b){ b.onclick = function(){ syncMode = b.dataset.mode; renderSyncModal(); var e = $("#syncEmail"); if (e) e.focus({preventScroll:true}); }; });
     $("#syncForm").onsubmit = function(ev){ ev.preventDefault(); submitAuth(signup); };
@@ -1016,25 +1274,25 @@ function setFormMsg(text, kind){ var m = $("#syncFormMsg"); if (!m) return; m.cl
 async function submitAuth(signup){
   if (!sb) return;
   var email = $("#syncEmail").value.trim(), pass = $("#syncPass").value;
-  if (!email || !pass){ setFormMsg("Enter your email and password.", "warn"); return; }
-  if (signup && pass.length < 6){ setFormMsg("Password must be at least 6 characters.", "warn"); return; }
+  if (!email || !pass){ setFormMsg(t("enterEmailPass"), "warn"); return; }
+  if (signup && pass.length < 6){ setFormMsg(t("passMin"), "warn"); return; }
   var btn = $("#syncSubmit"); btn.disabled = true;
-  setFormMsg(signup ? "Creating your account…" : "Signing in…", "");
+  setFormMsg(signup ? t("creatingAccount") : t("signingIn"), "");
   try {
     if (signup){
       var r = await sb.auth.signUp({ email: email, password: pass, options: { emailRedirectTo: location.origin + location.pathname } });
       if (r.error) throw r.error;
       var u = r.data && r.data.user, sess = r.data && r.data.session;
-      if (sess){ closeSyncModal(); toast("Account created. Syncing…"); return; }
-      if (u && Array.isArray(u.identities) && u.identities.length === 0){ setFormMsg("An account with this email already exists. Try signing in instead.", "warn"); return; }
+      if (sess){ closeSyncModal(); toast(t("accountCreatedSync")); return; }
+      if (u && Array.isArray(u.identities) && u.identities.length === 0){ setFormMsg(t("errExists"), "warn"); return; }
       syncMode = "signin";
       renderSyncModal();
-      setFormMsg("Account created. Check your email (" + email + ") and tap the confirmation link, then come back and sign in.", "ok");
+      setFormMsg(t("confirmEmail", {email: email}), "ok");
       var e1 = $("#syncEmail"); if (e1) e1.value = email;
     } else {
       var r2 = await sb.auth.signInWithPassword({ email: email, password: pass });
       if (r2.error) throw r2.error;
-      closeSyncModal(); toast("Signed in. Syncing…");
+      closeSyncModal(); toast(t("signedInSync"));
     }
   } catch(e){
     setFormMsg(friendlyErr(e), "warn");
@@ -1053,6 +1311,9 @@ updateSyncPill();
 initCloud();
 
 /* ---------- start ---------- */
+$$("#langSwitch button").forEach(function(b){ b.addEventListener("click", function(){ setLang(b.dataset.lang); }); });
+applyLangChrome();
+updateSyncPill();
 showTab("today");
 /* refresh "today" if the WIB date rolls over while the page stays open */
 var lastDay = wibISO();
