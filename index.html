@@ -145,6 +145,38 @@ footer{margin-top:26px;text-align:center;color:var(--muted);font-size:12.5px}
   .tab{padding:9px 13px;font-size:13.5px}
   .card{padding:15px}
 }
+/* cloud sync */
+.hdrright{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.syncpill{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--border);background:#fff;color:var(--muted);border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:600;cursor:pointer;min-height:34px;box-shadow:var(--shadow);transition:background .15s}
+.syncpill:hover{background:#f9fafb}
+.syncpill::before{content:"";width:8px;height:8px;border-radius:50%;background:#9ca3af;flex:0 0 8px}
+.syncpill.synced{color:var(--green);border-color:#bbf7d0;background:var(--green-soft)}
+.syncpill.synced::before{background:var(--green)}
+.syncpill.syncing{color:var(--blue);border-color:#bfdbfe;background:var(--blue-soft)}
+.syncpill.syncing::before{background:var(--blue);animation:pulse 1s ease-in-out infinite}
+.syncpill.offline,.syncpill.error{color:var(--amber);border-color:#fde68a;background:var(--amber-soft)}
+.syncpill.offline::before,.syncpill.error::before{background:var(--amber)}
+.syncpill.signedout{color:var(--blue)}
+.syncpill.signedout::before{background:var(--blue)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.modal{position:fixed;inset:0;background:rgba(17,24,39,.35);display:flex;align-items:center;justify-content:center;padding:16px;z-index:60}
+.modal[hidden]{display:none}
+body.modalopen{overflow:hidden}
+.modalbox{position:relative;background:#fff;border:1px solid var(--border);border-radius:18px;box-shadow:0 20px 50px rgba(17,24,39,.18);width:100%;max-width:420px;padding:22px 20px 20px;max-height:calc(100vh - 32px);overflow:auto}
+.modalbox h2{font-size:18px;margin:0 0 6px}
+.modalx{position:absolute;top:10px;right:10px;border:0;background:#f3f4f6;color:var(--muted);width:32px;height:32px;border-radius:50%;font-size:18px;line-height:1;cursor:pointer}
+.seg{display:flex;gap:4px;background:#eceef2;border-radius:999px;padding:4px;margin-bottom:6px}
+.seg button{flex:1;border:0;background:transparent;color:var(--muted);border-radius:999px;padding:8px 10px;font-weight:600;font-size:13.5px;cursor:pointer;min-height:38px}
+.seg button[aria-selected="true"]{background:#fff;color:var(--blue);box-shadow:0 1px 3px rgba(17,24,39,.1)}
+input[type=email],input[type=password]{width:100%;border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:#fff;outline:none;min-height:42px}
+input[type=email]:focus,input[type=password]:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.15)}
+.syncmsg{font-size:13.5px;min-height:18px;margin:10px 0 4px;color:var(--muted)}
+.syncmsg.warn{color:var(--red);font-weight:600}
+.syncmsg.ok{color:var(--green);font-weight:600}
+.syncacct{display:flex;align-items:center;gap:10px;border:1px solid var(--border);border-radius:12px;padding:10px 12px;background:#fafbfc;word-break:break-all}
+.syncacct .dot{width:10px;height:10px;border-radius:50%;background:var(--blue);flex:0 0 10px}
+.syncacct .dot.ok{background:var(--green)}.syncacct .dot.warn{background:var(--amber)}
+@media (max-width:640px){ .hdrright{align-items:flex-start;width:100%;flex-direction:row;justify-content:space-between;align-items:center} .modal{align-items:flex-end;padding:0} .modalbox{max-width:none;border-radius:18px 18px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom))} }
 </style>
 </head>
 <body>
@@ -154,7 +186,10 @@ footer{margin-top:26px;text-align:center;color:var(--muted);font-size:12.5px}
       <h1>PROJECT 95</h1>
       <div class="sub">90-Day Master Plan · Version 2.0 · Dec 19, 2026 – Feb 1, 2027</div>
     </div>
-    <div class="sub" id="hdrDate"></div>
+    <div class="hdrright">
+      <div class="sub" id="hdrDate"></div>
+      <button type="button" class="syncpill signedout" id="syncPill" aria-haspopup="dialog" aria-label="Cloud Sync: Sign in to sync"><span class="lbl">Sign in to sync</span></button>
+    </div>
   </header>
 
   <nav class="tabs" role="tablist" aria-label="Views">
@@ -173,11 +208,18 @@ footer{margin-top:26px;text-align:center;color:var(--muted);font-size:12.5px}
     <section class="view" id="view-notes"></section>
   </main>
 
-  <footer>Project 95 · All times in WIB (Asia/Jakarta) · Data is saved in this browser. Use Notes &amp; Research → Backup &amp; Transfer to move it between devices.</footer>
+  <footer>Project 95 · All times in WIB (Asia/Jakarta) · Data is saved in this browser and, when you sign in to Cloud Sync, synced across your devices.</footer>
 </div>
 <div class="toast" id="toast" role="status"></div>
 <input type="file" id="importFile" accept="application/json,.json" hidden>
+<div class="modal" id="syncModal" hidden>
+  <div class="modalbox" role="dialog" aria-modal="true" aria-labelledby="syncTitle">
+    <button type="button" class="modalx" data-close aria-label="Close">×</button>
+    <div id="syncModalBody"></div>
+  </div>
+</div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" crossorigin="anonymous"></script>
 <script>
 (function(){
 "use strict";
@@ -266,6 +308,7 @@ function merge(d, s){
     if (Array.isArray(s.research.sections)) for (var i=0;i<REPORT_SECTIONS.length;i++){ var x = s.research.sections[i]; if (x) d.research.sections[i] = {done:!!x.done, note:x.note||""}; }
     if (Array.isArray(s.research.sources)) d.research.sources = s.research.sources;
   }
+  if (typeof s.updatedAt === "string") d.updatedAt = s.updatedAt;
   return d;
 }
 var gradesEnc = null;      /* encrypted edited grades {salt, iv, ct} */
@@ -277,14 +320,20 @@ function persistable(){
   if (gradesEnc) o.gradesEnc = gradesEnc;
   return o;
 }
-function save(){ try { localStorage.setItem(KEY, JSON.stringify(persistable())); } catch(e){ toast("Could not save (storage full or blocked)"); } }
+function writeLocal(){ try { localStorage.setItem(KEY, JSON.stringify(persistable())); } catch(e){ toast("Could not save (storage full or blocked)"); } }
+/* Every local edit: stamp updatedAt, save on this device, and (if signed in) queue a debounced cloud upload. */
+function save(){
+  state.updatedAt = new Date().toISOString();
+  writeLocal();
+  if (typeof schedulePush === "function") schedulePush();
+}
 /* Pick up stored encrypted grades and scrub any legacy plaintext grades from storage. */
 (function initGradesStore(){
   try {
     var raw = localStorage.getItem(KEY); if (!raw) return;
     var s = JSON.parse(raw);
     if (s && s.gradesEnc && s.gradesEnc.ct) gradesEnc = s.gradesEnc;
-    if (s && Array.isArray(s.grades)) { legacyGrades = s.grades; save(); }
+    if (s && Array.isArray(s.grades)) { legacyGrades = s.grades; writeLocal(); }
   } catch(e){}
 })();
 
@@ -679,7 +728,7 @@ function renderNotes(){
     '</div></details>' +
 
     '<details class="card" data-n="backup"'+(notesOpen.backup?' open':'')+'><summary>Backup &amp; Transfer</summary><div class="body">' +
-      '<p class="small muted" style="margin-top:0">Your data lives in this browser only. Export a JSON file on one device and import it on the other (for example desktop → iPhone).</p>' +
+      '<p class="small muted" style="margin-top:0">Sign in to Cloud Sync (top of the page) to keep your iPhone, iPad and desktop on the same data automatically. You can also export a JSON file on one device and import it on the other.</p>' +
       '<div class="row"><button class="btn primary" id="expBtn">Export JSON</button><button class="btn" id="impBtn">Import JSON</button><button class="btn danger" id="resetBtn">Reset to Defaults</button></div>' +
     '</div></details>';
 
@@ -734,6 +783,266 @@ $("#importFile").addEventListener("change", function(){
   };
   rd.readAsText(f);
 });
+
+
+/* ================= CLOUD SYNC (Supabase) ================= */
+var SB_URL = "https://xlwfcciflrwyotjpzxzp.supabase.co";
+var SB_KEY = "sb_publishable_lAMAeZT8wXeM3Ay6inYpwQ_bYuTUnWt";
+var SB_TABLE = "project95_sync";
+var sb = null, sbUser = null, sbInitDone = false;
+var syncStatus = "signedout";   /* signedout | syncing | synced | offline | error */
+var syncMsg = "", lastSyncAt = null, pushTimer = null, pushDirty = false, pushing = false, syncing = false, syncQueued = false;
+var syncMode = "signin", modalReturnFocus = null;
+
+function tsMs(x){ var t = x ? Date.parse(x) : NaN; return isNaN(t) ? 0 : t; }
+function localTs(){ return tsMs(state.updatedAt); }
+function nowISO(){ return new Date().toISOString(); }
+
+function initCloud(){
+  if (!window.supabase || typeof window.supabase.createClient !== "function"){ syncMsg = "Cloud sync library could not load."; updateSyncPill(); return; }
+  try {
+    sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+  } catch(e){ sb = null; syncMsg = "Cloud sync could not start."; updateSyncPill(); return; }
+  sb.auth.onAuthStateChange(function(event, session){
+    /* defer so we never call Supabase from inside its own auth callback */
+    setTimeout(function(){ handleSession(session, event); }, 0);
+  });
+  sb.auth.getSession().then(function(res){ handleSession(res && res.data ? res.data.session : null, "INIT"); sbInitDone = true; })
+    .catch(function(){ sbInitDone = true; updateSyncPill(); });
+}
+function handleSession(session, event){
+  var u = session && session.user ? session.user : null;
+  var changed = (u && (!sbUser || sbUser.id !== u.id)) || (!u && sbUser);
+  sbUser = u;
+  if (!u){ clearTimeout(pushTimer); pushDirty = false; setSync(navigator.onLine === false ? "offline" : "signedout"); if (changed && !$("#syncModal").hidden) renderSyncModal(); return; }
+  if (changed){
+    setSync("syncing");
+    if (!$("#syncModal").hidden) renderSyncModal();
+    syncNow(event === "SIGNED_IN" ? "signin" : "load");
+  } else updateSyncPill();
+}
+
+function setSync(s, msg){ syncStatus = s; syncMsg = msg || ""; updateSyncPill(); if (!$("#syncModal").hidden && sbUser) renderSyncModal(); }
+function statusLabel(){
+  if (!sbUser) return "Sign in to sync";
+  if (syncStatus === "syncing") return "Syncing…";
+  if (syncStatus === "offline") return "Offline";
+  if (syncStatus === "error") return "Sync error";
+  return "Synced";
+}
+function updateSyncPill(){
+  var b = $("#syncPill"); if (!b) return;
+  var st = sbUser ? syncStatus : "signedout";
+  b.className = "syncpill " + st;
+  b.querySelector(".lbl").textContent = statusLabel();
+  b.setAttribute("aria-label", "Cloud Sync: " + statusLabel());
+}
+
+/* Build the cloud copy: ONLY encrypted grades (gradesEnc) ever leave the device. */
+function cloudPayload(){
+  var o = persistable();
+  delete o.grades; delete o.gradesGoal;
+  if (gradesEnc && gradesEnc.ct) o.gradesEnc = gradesEnc; else delete o.gradesEnc;
+  return o;
+}
+function sameGrades(a, b){ return JSON.stringify(a || null) === JSON.stringify(b || null); }
+
+async function pushLocal(){
+  if (!sb || !sbUser) return false;
+  if (pushing){ pushDirty = true; return false; }
+  if (!state.updatedAt) state.updatedAt = nowISO();
+  pushing = true; pushDirty = false;
+  setSync("syncing");
+  try {
+    var res = await sb.from(SB_TABLE).upsert({ user_id: sbUser.id, state: cloudPayload(), updated_at: state.updatedAt }, { onConflict: "user_id" });
+    if (res.error) throw res.error;
+    lastSyncAt = new Date();
+    setSync(pushDirty ? "syncing" : "synced");
+    return true;
+  } catch(e){
+    pushDirty = true;
+    setSync(isNetworkErr(e) ? "offline" : "error", friendlyErr(e));
+    return false;
+  } finally {
+    pushing = false;
+    if (pushDirty && sbUser && syncStatus !== "offline" && syncStatus !== "error"){ clearTimeout(pushTimer); pushTimer = setTimeout(pushLocal, 1500); }
+  }
+}
+function schedulePush(){
+  if (!sb || !sbUser) return;
+  pushDirty = true;
+  setSync("syncing");
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(pushLocal, 800);
+}
+
+function isNetworkErr(e){
+  if (navigator.onLine === false) return true;
+  var m = String((e && (e.message || e.error_description)) || e || "");
+  return /fetch|network|Load failed|offline|timeout/i.test(m);
+}
+function friendlyErr(e){
+  var m = String((e && (e.message || e.error_description || e.msg)) || e || "Something went wrong.");
+  if (isNetworkErr(e)) return "You appear to be offline. Changes are saved on this device and will sync when you're back online.";
+  if (/invalid login credentials/i.test(m)) return "Incorrect email or password.";
+  if (/email not confirmed/i.test(m)) return "Please confirm your email first: open the confirmation link Supabase sent to your inbox, then sign in.";
+  if (/already registered|already exists/i.test(m)) return "An account with this email already exists. Try signing in instead.";
+  if (/password should be at least|weak password/i.test(m)) return "Password is too short. Use at least 6 characters.";
+  if (/unable to validate email|invalid email|invalid format/i.test(m)) return "Please enter a valid email address.";
+  if (/rate limit|too many/i.test(m)) return "Too many attempts. Please wait a minute and try again.";
+  if (/signups not allowed/i.test(m)) return "New sign-ups are currently disabled.";
+  return m;
+}
+
+/* Pull cloud row and reconcile with local (last edit wins, by updatedAt). */
+async function syncNow(reason){
+  if (!sb || !sbUser){ updateSyncPill(); return; }
+  if (syncing){ syncQueued = true; return; }
+  syncing = true;
+  clearTimeout(pushTimer);
+  setSync("syncing");
+  try {
+    var res = await sb.from(SB_TABLE).select("state, updated_at").eq("user_id", sbUser.id).maybeSingle();
+    if (res.error) throw res.error;
+    var row = res.data;
+    if (row){
+      var cs = row.state && typeof row.state === "object" ? row.state : {};
+      var cloudTs = Math.max(tsMs(row.updated_at), tsMs(cs.updatedAt));
+      if (cloudTs > localTs()){
+        await applyCloud(cs, row.updated_at || cs.updatedAt);
+        lastSyncAt = new Date(); setSync("synced");
+        if (reason === "manual") toast("Updated from cloud");
+      } else if (localTs() > cloudTs || pushDirty){
+        await pushLocal();
+      } else { lastSyncAt = new Date(); setSync("synced"); }
+    } else {
+      await pushLocal();
+    }
+  } catch(e){
+    setSync(isNetworkErr(e) ? "offline" : "error", friendlyErr(e));
+  } finally {
+    syncing = false;
+    if (syncQueued){ syncQueued = false; setTimeout(function(){ syncNow("queued"); }, 300); }
+  }
+}
+
+async function applyCloud(cs, updatedAt){
+  var prevEnc = gradesEnc;
+  var keepUpdatedAt = updatedAt || cs.updatedAt || nowISO();
+  state = merge(defaults(), cs);
+  state.updatedAt = keepUpdatedAt;
+  gradesEnc = (cs.gradesEnc && cs.gradesEnc.ct && cs.gradesEnc.iv && cs.gradesEnc.salt) ? {salt:cs.gradesEnc.salt, iv:cs.gradesEnc.iv, ct:cs.gradesEnc.ct} : null;
+  if (Array.isArray(cs.grades)) legacyGrades = cs.grades; /* never expected; kept in memory only, scrubbed below */
+  writeLocal();
+  if (legacyGrades) writeLocal();
+  if (!sameGrades(prevEnc, gradesEnc) && gradesUnlocked && gradesKey){
+    var blob = gradesEnc || GRADES_BLOB;
+    try {
+      var key = (blob.salt === gradesKeySalt) ? gradesKey : null; /* salt changed: cannot re-derive without the PIN */
+      if (!key) throw new Error("salt");
+      var data = await decryptGrades(key, blob);
+      unlockedGrades = Array.isArray(data.grades) ? data.grades : [];
+      gradesGoal = num(data.goal);
+    } catch(e){ lockGrades(); }
+  }
+  rerenderClean();
+}
+/* Re-render without losing what the user is typing. */
+function rerenderClean(){
+  var a = document.activeElement;
+  if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.id !== "pinInput" && !$("#syncModal").contains(a)) return; /* render on next interaction */
+  var y = window.scrollY;
+  var open = $$("details[data-n], details[data-prog]").map(function(d){ return [d, d.open]; });
+  render(currentTab);
+  open.forEach(function(p){ if (document.contains(p[0])) p[0].open = p[1]; });
+  window.scrollTo(0, y);
+}
+
+/* ---------- modal ---------- */
+function openSyncModal(){
+  var m = $("#syncModal"); modalReturnFocus = document.activeElement;
+  m.hidden = false; document.body.classList.add("modalopen");
+  renderSyncModal();
+  setTimeout(function(){ var f = m.querySelector("input:not([type=hidden]), button.primary"); if (f) f.focus({preventScroll:true}); }, 30);
+}
+function closeSyncModal(){
+  $("#syncModal").hidden = true; document.body.classList.remove("modalopen");
+  if (modalReturnFocus && modalReturnFocus.focus) modalReturnFocus.focus({preventScroll:true});
+}
+function fmtWhen(d){ if (!d) return "not yet"; return new Intl.DateTimeFormat("en-GB", {timeZone:TZ, day:"numeric", month:"short", hour:"2-digit", minute:"2-digit", hour12:false}).format(d) + " WIB"; }
+function renderSyncModal(statusHtml){
+  var body = $("#syncModalBody");
+  if (sbUser){
+    var cls = syncStatus === "synced" ? "ok" : (syncStatus === "offline" || syncStatus === "error") ? "warn" : "";
+    body.innerHTML = '<h2 id="syncTitle">Cloud Sync</h2>' +
+      '<div class="syncacct"><span class="dot '+cls+'"></span><div><div class="small muted">Signed in as</div><b>'+esc(sbUser.email || "your account")+'</b></div><span class="tag" style="margin-left:auto">'+esc(statusLabel())+'</span></div>' +
+      '<p class="small muted" style="margin:10px 0 0">Last sync: '+esc(fmtWhen(lastSyncAt))+'</p>' +
+      (syncMsg ? '<div class="syncmsg warn" role="status">'+esc(syncMsg)+'</div>' : '') +
+      '<p class="small muted">Your check-offs, check-ins, notes and trackers sync automatically between your devices. Grades sync only in encrypted form and still need your 6-digit PIN on each device.</p>' +
+      '<div class="row" style="margin-top:12px"><button class="btn primary" id="syncNowBtn">Sync now</button><button class="btn danger" id="syncOutBtn">Sign out</button><button class="btn" data-close style="margin-left:auto">Close</button></div>';
+    $("#syncNowBtn").onclick = async function(){ this.disabled = true; await syncNow("manual"); var b = $("#syncNowBtn"); if (b) b.disabled = false; if (syncStatus === "synced") toast("Synced"); };
+    $("#syncOutBtn").onclick = async function(){
+      this.disabled = true;
+      try { if (pushDirty) await pushLocal(); } catch(e){}
+      try { await sb.auth.signOut(); } catch(e){}
+      sbUser = null; setSync("signedout"); closeSyncModal(); toast("Signed out. Data stays on this device.");
+    };
+  } else {
+    var signup = syncMode === "signup";
+    body.innerHTML = '<h2 id="syncTitle">'+(signup ? 'Create account' : 'Sign in')+' to sync</h2>' +
+      '<p class="small muted" style="margin:0 0 12px">Use the same email and password on your iPhone, iPad and desktop to share the same data.</p>' +
+      '<div class="seg" role="tablist"><button type="button" role="tab" data-mode="signin" aria-selected="'+(!signup)+'">Sign In</button><button type="button" role="tab" data-mode="signup" aria-selected="'+signup+'">Create Account</button></div>' +
+      '<form id="syncForm" novalidate>' +
+      '<label class="f" for="syncEmail">Email</label><input type="email" id="syncEmail" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" required>' +
+      '<label class="f" for="syncPass">Password</label><input type="password" id="syncPass" autocomplete="'+(signup ? 'new-password' : 'current-password')+'" minlength="6" required>' +
+      (signup ? '<div class="small muted" style="margin-top:4px">At least 6 characters.</div>' : '') +
+      '<div class="syncmsg" id="syncFormMsg" role="status">'+(statusHtml || (!sb ? esc(syncMsg || "Cloud sync is unavailable right now.") : ''))+'</div>' +
+      '<button type="submit" class="btn primary" id="syncSubmit" style="width:100%;margin-top:6px"'+(sb ? '' : ' disabled')+'>'+(signup ? 'Create Account' : 'Sign In')+'</button>' +
+      '</form>';
+    $$("[data-mode]", body).forEach(function(b){ b.onclick = function(){ syncMode = b.dataset.mode; renderSyncModal(); var e = $("#syncEmail"); if (e) e.focus({preventScroll:true}); }; });
+    $("#syncForm").onsubmit = function(ev){ ev.preventDefault(); submitAuth(signup); };
+  }
+  $$("[data-close]", body).forEach(function(b){ b.onclick = closeSyncModal; });
+}
+function setFormMsg(text, kind){ var m = $("#syncFormMsg"); if (!m) return; m.className = "syncmsg" + (kind ? " " + kind : ""); m.textContent = text || ""; }
+async function submitAuth(signup){
+  if (!sb) return;
+  var email = $("#syncEmail").value.trim(), pass = $("#syncPass").value;
+  if (!email || !pass){ setFormMsg("Enter your email and password.", "warn"); return; }
+  if (signup && pass.length < 6){ setFormMsg("Password must be at least 6 characters.", "warn"); return; }
+  var btn = $("#syncSubmit"); btn.disabled = true;
+  setFormMsg(signup ? "Creating your account…" : "Signing in…", "");
+  try {
+    if (signup){
+      var r = await sb.auth.signUp({ email: email, password: pass, options: { emailRedirectTo: location.origin + location.pathname } });
+      if (r.error) throw r.error;
+      var u = r.data && r.data.user, sess = r.data && r.data.session;
+      if (sess){ closeSyncModal(); toast("Account created. Syncing…"); return; }
+      if (u && Array.isArray(u.identities) && u.identities.length === 0){ setFormMsg("An account with this email already exists. Try signing in instead.", "warn"); return; }
+      syncMode = "signin";
+      renderSyncModal();
+      setFormMsg("Account created. Check your email (" + email + ") and tap the confirmation link, then come back and sign in.", "ok");
+      var e1 = $("#syncEmail"); if (e1) e1.value = email;
+    } else {
+      var r2 = await sb.auth.signInWithPassword({ email: email, password: pass });
+      if (r2.error) throw r2.error;
+      closeSyncModal(); toast("Signed in. Syncing…");
+    }
+  } catch(e){
+    setFormMsg(friendlyErr(e), "warn");
+  } finally { var b2 = $("#syncSubmit"); if (b2) b2.disabled = false; }
+}
+
+$("#syncPill").onclick = openSyncModal;
+$("#syncModal").addEventListener("click", function(e){ if (e.target === this || (e.target.closest && e.target.closest("[data-close]"))) closeSyncModal(); });
+document.addEventListener("keydown", function(e){ if (e.key === "Escape" && !$("#syncModal").hidden) closeSyncModal(); });
+document.addEventListener("visibilitychange", function(){ if (!document.hidden && sbUser){ if (pushDirty && !syncing) syncNow("visible"); else syncNow("visible"); } });
+window.addEventListener("focus", function(){ if (sbUser && !syncing) syncNow("focus"); });
+window.addEventListener("online", function(){ if (sbUser) syncNow("online"); else updateSyncPill(); });
+window.addEventListener("offline", function(){ if (sbUser) setSync("offline"); });
+window.addEventListener("pagehide", function(){ if (pushDirty && sbUser) pushLocal(); });
+updateSyncPill();
+initCloud();
 
 /* ---------- start ---------- */
 showTab("today");
