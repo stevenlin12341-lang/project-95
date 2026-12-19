@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9">
+<title>PROJECT 95 — 90-Day Master Plan</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--border:#e5e7eb;--text:#111827;--muted:#6b7280;--blue:#2563eb;--blue-soft:#eff6ff;--green:#16a34a;--green-soft:#f0fdf4;--amber:#d97706;--amber-soft:#fffbeb;--red:#dc2626;--radius:16px;--shadow:0 1px 2px rgba(17,24,39,.04),0 4px 14px rgba(17,24,39,.04)}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:980px;margin:0 auto;padding:20px 16px 48px;padding-bottom:calc(48px + env(safe-area-inset-bottom))}
+header.app{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+h1{font-size:24px;margin:0;letter-spacing:-.02em;font-weight:800}
+.sub{color:var(--muted);font-size:13px;margin-top:2px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:6px;background:#eceef2;border-radius:999px;margin-bottom:18px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{border:0;background:transparent;color:var(--muted);padding:9px 16px;border-radius:999px;cursor:pointer;font-weight:600;font-size:14px;white-space:nowrap;min-height:40px;transition:background .15s,color .15s}
+.tab[aria-selected="true"]{background:var(--card);color:var(--blue);box-shadow:0 1px 3px rgba(17,24,39,.1)}
+.view{display:none}.view.active{display:block;animation:fade .2s ease}
+@keyframes fade{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);margin-bottom:14px}
+.card h2{font-size:16px;margin:0 0 10px;font-weight:700}
+.card h3{font-size:14px;margin:14px 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;font-weight:700}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.between{justify-content:space-between}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.muted{color:var(--muted)}.small{font-size:12.5px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--blue-soft);color:var(--blue);border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:600}
+.chip.amber{background:var(--amber-soft);color:var(--amber)}
+.chip.green{background:var(--green-soft);color:var(--green)}
+.chip.gray{background:#f3f4f6;color:var(--muted)}
+/* rings */
+.ring{position:relative;display:inline-grid;place-items:center}
+.ring svg{transform:rotate(-90deg);display:block}
+.ring .track{stroke:#e5e7eb;fill:none}
+.ring .bar{stroke:var(--blue);fill:none;stroke-linecap:round;transition:stroke-dashoffset .6s cubic-bezier(.2,.8,.2,1),stroke .3s}
+.ring.done .bar{stroke:var(--green)}
+.ring .label{position:absolute;text-align:center;line-height:1.1}
+.ring .label b{display:block;font-size:26px;font-weight:800;letter-spacing:-.02em}
+.ring .label span{font-size:12px;color:var(--muted)}
+.ring.sm .label b{font-size:20px}
+/* tasks */
+.task{display:flex;align-items:center;gap:14px;padding:14px;border:1px solid var(--border);border-radius:14px;cursor:pointer;margin-top:10px;transition:background .15s,border-color .15s;user-select:none;-webkit-tap-highlight-color:transparent;min-height:60px}
+.task:hover{background:#fafbfc}
+.task.done{background:var(--green-soft);border-color:#bbf7d0}
+.box{width:26px;height:26px;border-radius:50%;border:2px solid #cbd5e1;flex:0 0 26px;display:grid;place-items:center;transition:all .15s;background:#fff}
+.box svg{width:15px;height:15px;stroke:#fff;stroke-width:3;fill:none;opacity:0;transition:opacity .15s}
+.done .box,.box.on{background:var(--green);border-color:var(--green)}
+.done .box svg,.box.on svg{opacity:1}
+.task .t-title{font-weight:600}
+.task.done .t-title{color:#166534;text-decoration:line-through;text-decoration-color:#86efac}
+.task .t-meta{color:var(--muted);font-size:13px}
+.timepill{margin-left:auto;font-size:12px;font-weight:600;color:var(--muted);background:#f3f4f6;border-radius:999px;padding:4px 10px;white-space:nowrap}
+/* details */
+details.card{padding:0}
+details.card>summary{list-style:none;cursor:pointer;padding:16px 18px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:52px}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary::after{content:"";width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .2s;margin-right:4px}
+details.card[open]>summary::after{transform:rotate(-135deg)}
+details.card>.body{padding:0 18px 18px}
+label.f{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:10px 0 4px}
+input[type=text],input[type=number],input[type=url],input[type=date],select,textarea{width:100%;border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:#fff;outline:none;min-height:42px;transition:border-color .15s,box-shadow .15s}
+textarea{resize:vertical;min-height:64px}
+input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.15)}
+.btn{border:1px solid var(--border);background:#fff;border-radius:10px;padding:9px 14px;font-weight:600;cursor:pointer;min-height:40px;transition:background .15s}
+.btn:hover{background:#f9fafb}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.primary:hover{background:#1d4ed8}
+.btn.danger{color:var(--red)}
+.btn.sm{padding:6px 10px;min-height:34px;font-size:13px}
+.rules{font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 14px}
+.rules span::before{content:"• ";color:var(--amber)}
+.history{list-style:none;padding:0;margin:10px 0 0}
+.history li{border-top:1px solid var(--border);padding:10px 0;font-size:14px}
+.history li b{font-size:13px}
+/* tables */
+.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 8px;border-bottom:1px solid var(--border);text-align:left;vertical-align:middle}
+th{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;font-weight:700}
+td input[type=number]{width:78px;padding:7px 8px;min-height:38px;text-align:center}
+.rank{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--amber-soft);color:var(--amber);font-size:12px;font-weight:700;margin-right:6px}
+.hero-num{font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.arrow{color:var(--muted);font-size:26px;padding:0 6px}
+.check-item{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid #f1f2f4;cursor:pointer;min-height:44px}
+.check-item:last-child{border-bottom:0}
+.check-item .box{width:22px;height:22px;flex-basis:22px;margin-top:1px}
+.check-item.done .ci-text{color:var(--muted);text-decoration:line-through}
+.prog-mini{height:6px;background:#eef0f3;border-radius:999px;overflow:hidden;flex:1;min-width:60px}
+.prog-mini i{display:block;height:100%;background:var(--blue);transition:width .3s}
+.prog-mini.full i{background:var(--green)}
+/* week */
+.day{border:1px solid var(--border);border-radius:14px;padding:12px 14px;margin-top:10px;background:#fff}
+.day.today{border-color:#bfdbfe;box-shadow:0 0 0 3px rgba(37,99,235,.08)}
+.day-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700}
+.sess{display:flex;align-items:center;gap:10px;padding:8px 0;flex-wrap:wrap}
+.sess .tap{display:flex;align-items:center;gap:10px;flex:1;min-width:200px;cursor:pointer;min-height:40px}
+.sess.done .s-title{color:var(--muted);text-decoration:line-through}
+.sess .mins{width:84px;display:flex;align-items:center;gap:4px}
+.sess .mins input{width:64px;padding:6px 6px;min-height:36px;text-align:center}
+.sess .note{flex-basis:100%;padding-left:36px}
+.sess .note input{min-height:36px;padding:6px 10px;font-size:13.5px}
+.rings{display:flex;gap:18px;justify-content:space-around;flex-wrap:wrap;text-align:center}
+.ringcap{font-size:13px;color:var(--muted);margin-top:6px}
+.uni{border:1px solid var(--border);border-radius:14px;padding:14px 16px;margin-top:12px}
+.uni h3.ut{margin:0;color:var(--text);font-size:16px;text-transform:none;letter-spacing:0}
+.uni .fields{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}
+.uni .fields .full{grid-column:1/-1}
+.mistake{border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-top:10px}
+.mistake.mastered{background:var(--green-soft);border-color:#bbf7d0}
+.tag{font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 9px;background:#f3f4f6;color:var(--muted)}
+.src{display:grid;grid-template-columns:2fr 2fr 1fr auto;gap:8px;margin-top:8px;align-items:center}
+footer{margin-top:26px;text-align:center;color:var(--muted);font-size:12.5px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:#111827;color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:all .25s;z-index:50}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.empty{color:var(--muted);font-size:14px;padding:8px 0}
+@media (max-width:640px){
+  .wrap{padding:14px 12px 40px}
+  h1{font-size:21px}
+  .grid2{grid-template-columns:1fr}
+  .uni .fields{grid-template-columns:1fr}
+  .src{grid-template-columns:1fr 1fr}
+  .src .del{grid-column:2;justify-self:end}
+  .hero-num{font-size:32px}
+  .tab{padding:9px 13px;font-size:13.5px}
+  .card{padding:15px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="app">
+    <div>
+      <h1>PROJECT 95</h1>
+      <div class="sub">90-Day Master Plan · Version 2.0 · Dec 19, 2026 – Feb 1, 2027</div>
+    </div>
+    <div class="sub" id="hdrDate"></div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Views">
+    <button class="tab" role="tab" data-tab="today" aria-selected="true">Today</button>
+    <button class="tab" role="tab" data-tab="week" aria-selected="false">This week</button>
+    <button class="tab" role="tab" data-tab="grades" aria-selected="false">Grades</button>
+    <button class="tab" role="tab" data-tab="unis" aria-selected="false">Universities</button>
+    <button class="tab" role="tab" data-tab="notes" aria-selected="false">Notes &amp; Research</button>
+  </nav>
+
+  <main>
+    <section class="view active" id="view-today"></section>
+    <section class="view" id="view-week"></section>
+    <section class="view" id="view-grades"></section>
+    <section class="view" id="view-unis"></section>
+    <section class="view" id="view-notes"></section>
+  </main>
+
+  <footer>Project 95 · All times in WIB (Asia/Jakarta) · Data is saved in this browser. Use Notes &amp; Research → Backup &amp; Transfer to move it between devices.</footer>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<input type="file" id="importFile" accept="application/json,.json" hidden>
+
+<script>
+(function(){
+"use strict";
+var KEY = "project95_v2_state";
+var TZ = "Asia/Jakarta";
+
+/* ---------- dates in WIB ---------- */
+var isoFmt = new Intl.DateTimeFormat("en-CA", {timeZone: TZ, year:"numeric", month:"2-digit", day:"2-digit"});
+function wibISO(d){ var p = isoFmt.formatToParts(d || new Date()), o = {}; p.forEach(function(x){o[x.type]=x.value;}); return o.year+"-"+o.month+"-"+o.day; }
+function utcOf(iso){ var a = iso.split("-").map(Number); return Date.UTC(a[0], a[1]-1, a[2]); }
+function addDays(iso, n){ return new Date(utcOf(iso) + n*864e5).toISOString().slice(0,10); }
+function diffDays(a, b){ return Math.round((utcOf(b) - utcOf(a))/864e5); }
+function dowIdx(iso){ var d = new Date(utcOf(iso)).getUTCDay(); return (d + 6) % 7; } /* 0 = Monday */
+function mondayOf(iso){ return addDays(iso, -dowIdx(iso)); }
+function fmtLong(iso){ return new Intl.DateTimeFormat("en-GB", {timeZone:"UTC", weekday:"long", day:"numeric", month:"long", year:"numeric"}).format(new Date(utcOf(iso))); }
+function fmtShort(iso){ return new Intl.DateTimeFormat("en-GB", {timeZone:"UTC", weekday:"short", day:"numeric", month:"short"}).format(new Date(utcOf(iso))); }
+var DAY_NAMES = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+
+/* ---------- plan ---------- */
+var SESSIONS = [
+  {time:"7:00 PM", title:"English grammar & writing", mins:90},
+  {time:"7:00 PM", title:"Mathematics + university research", mins:90},
+  {time:"7:00 PM", title:"IELTS & IALF practice", mins:90},
+  {time:"7:00 PM", title:"Economics + finance fundamentals", mins:90},
+  {time:"7:00 PM", title:"Sociology + blockchain/programming", mins:90},
+  {time:"8:00 AM", title:"Fintech research + Mathematics/Economics", mins:180},
+  {time:"7:00 PM", title:"Other subjects + weekly evaluation", mins:120}
+];
+var CHECKIN = {time:"6:55 PM", title:"Daily progress check-in", mins:5};
+function dur(m){ return m >= 60 ? (m % 60 ? (m/60).toFixed(1) : m/60) + " hr" + (m >= 120 ? "s" : "") : m + " min"; }
+var RULES = ["School comes first","Consistency beats intensity","No guilt for missed sessions","Evidence matters (save notes, drafts, links)","Understand before memorising","Investing stays educational"];
+
+var DEFAULT_GRADES = [
+  {name:"English", s1:72, target:95, core:1},
+  {name:"Economics", s1:78, target:95, core:2},
+  {name:"Sociology & Anthropology", s1:79, target:95, core:3},
+  {name:"Mathematics", s1:80, target:95, core:4},
+  {name:"Pancasila", s1:86, target:95},
+  {name:"Bahasa Indonesia", s1:86, target:95},
+  {name:"Mandarin", s1:88, target:95},
+  {name:"Moral Education", s1:89, target:95},
+  {name:"Physical Education", s1:90, target:95},
+  {name:"Christian Religion", s1:95, target:98},
+  {name:"Informatics", s1:95, target:98}
+];
+var PROGRAMMES = [
+  {id:"english", name:"English — Priority 1", items:[
+    "Grammar: tenses","Grammar: articles","Grammar: prepositions","Grammar: sentence structures",
+    "Writing Week 1: sentence construction","Writing Week 2: compound and complex sentences",
+    "Writing Week 3: topic sentences and supporting arguments","Writing Week 4: complete body paragraphs",
+    "Writing Week 5+: full IELTS Task 2 essays and timed practice",
+    "IALF Listening Day 1","IALF Listening Day 2","IALF Listening Day 3","IALF Listening Day 4","IALF Listening Day 5",
+    "Reading: comprehension, vocabulary and question techniques"],
+    note:"IELTS Academic 7.0 (no component below 6.5) is a personal preparation target, not an extra NTU admission requirement."},
+  {id:"maths", name:"Mathematics — Priority 4", items:["Polynomial algebra","Circles","Exponential & logarithmic equations"],
+    note:"Learning loop: identify weak topics → review concepts → worked examples → independent exercises → timed assessments."},
+  {id:"econ", name:"Economics — Priority 2", items:["Accounting fundamentals","Debit & credit","Financial transactions","Account classification","Financial statements","Economic concepts"]},
+  {id:"soc", name:"Sociology & Anthropology — Priority 3", items:["Concept summaries","Key theories","Active recall","Real-world examples","Exam practice"]}
+];
+var REPORT_SECTIONS = ["Company introduction","Product & services","Target customers","Business model","Revenue generation","Competitors","Technology","Financial performance","Risks & limitations","Conclusion"];
+
+function defaults(){
+  return {
+    version: 2,
+    done: {},            /* "YYYY-MM-DD|c" or "YYYY-MM-DD|s" -> true */
+    mins: {},            /* same key -> logged minutes */
+    notes: {},           /* same key -> note */
+    checkins: [],        /* {date, accomplished, priorities, future, at} */
+    grades: JSON.parse(JSON.stringify(DEFAULT_GRADES)),
+    prog: {},            /* programme item id -> true */
+    unis: [
+      {id:uid(), name:"NTU Singapore", priority:"Very High", programme:"Bachelor of Applied Computing in Finance (Crypto Asset & Blockchain specialisation)", requirements:"", prereqs:"", scholarships:"", english:"Personal target: IELTS Academic 7.0 (min 6.5 per band)", documents:"", deadlines:"", status:"Researching"},
+      {id:uid(), name:"NUS Singapore", priority:"Very High", programme:"", requirements:"", prereqs:"", scholarships:"", english:"Personal target: IELTS Academic 7.0 (min 6.5 per band)", documents:"", deadlines:"", status:"Researching"},
+      {id:uid(), name:"BINUS University", priority:"High", programme:"", requirements:"", prereqs:"", scholarships:"", english:"", documents:"", deadlines:"", status:"Researching"}
+    ],
+    mistakes: [],        /* {id, subject, topic, mistake, fix, status} */
+    research: {company:"", sections: REPORT_SECTIONS.map(function(){return {done:false, note:""};}), sources:[]},
+    ui: {}
+  };
+}
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+/* ---------- state ---------- */
+var state = load();
+function load(){
+  var d = defaults();
+  try { var raw = localStorage.getItem(KEY); if (raw) return merge(d, JSON.parse(raw)); } catch(e){}
+  return d;
+}
+function merge(d, s){
+  if (!s || typeof s !== "object") return d;
+  ["done","mins","notes","prog","ui"].forEach(function(k){ if (s[k] && typeof s[k]==="object") d[k] = s[k]; });
+  ["checkins","grades","unis","mistakes"].forEach(function(k){ if (Array.isArray(s[k])) d[k] = s[k]; });
+  if (s.research && typeof s.research === "object"){
+    d.research.company = s.research.company || "";
+    if (Array.isArray(s.research.sections)) for (var i=0;i<REPORT_SECTIONS.length;i++){ var x = s.research.sections[i]; if (x) d.research.sections[i] = {done:!!x.done, note:x.note||""}; }
+    if (Array.isArray(s.research.sources)) d.research.sources = s.research.sources;
+  }
+  return d;
+}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){ toast("Could not save (storage full or blocked)"); } }
+
+/* ---------- helpers ---------- */
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function $(sel, root){ return (root||document).querySelector(sel); }
+function $$(sel, root){ return Array.prototype.slice.call((root||document).querySelectorAll(sel)); }
+var toastT;
+function toast(msg){ var t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(function(){ t.classList.remove("show"); }, 2200); }
+var CHECK_SVG = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+function box(on){ return '<span class="box'+(on?' on':'')+'">'+CHECK_SVG+'</span>'; }
+
+function ring(pct, size, stroke, big, small, done){
+  var r = (size - stroke)/2, c = 2*Math.PI*r, off = c * (1 - Math.max(0, Math.min(1, pct)));
+  return '<div class="ring'+(size<120?' sm':'')+(done?' done':'')+'" style="width:'+size+'px;height:'+size+'px" data-size="'+size+'" data-stroke="'+stroke+'" data-c="'+c.toFixed(2)+'">' +
+    '<svg width="'+size+'" height="'+size+'"><circle class="track" cx="'+size/2+'" cy="'+size/2+'" r="'+r+'" stroke-width="'+stroke+'"/>' +
+    '<circle class="bar" cx="'+size/2+'" cy="'+size/2+'" r="'+r+'" stroke-width="'+stroke+'" stroke-dasharray="'+c.toFixed(2)+'" stroke-dashoffset="'+off.toFixed(2)+'"/></svg>' +
+    '<div class="label"><b>'+big+'</b>'+(small?'<span>'+small+'</span>':'')+'</div></div>';
+}
+function setRing(el, pct, big, small, done){
+  if (!el) return;
+  var c = parseFloat(el.getAttribute("data-c"));
+  $(".bar", el).style.strokeDashoffset = (c * (1 - Math.max(0, Math.min(1, pct)))).toFixed(2);
+  el.classList.toggle("done", !!done);
+  $(".label b", el).textContent = big;
+  var s = $(".label span", el); if (s && small != null) s.textContent = small;
+}
+
+function isDone(date, kind){ return !!state.done[date+"|"+kind]; }
+function toggle(date, kind){
+  var k = date+"|"+kind;
+  if (state.done[k]) delete state.done[k];
+  else { state.done[k] = true; if (state.mins[k] == null || state.mins[k] === "") state.mins[k] = kind === "c" ? CHECKIN.mins : SESSIONS[dowIdx(date)].mins; }
+  save();
+}
+function loggedMins(date, kind){
+  var k = date+"|"+kind;
+  if (state.mins[k] != null && state.mins[k] !== "") return Number(state.mins[k]) || 0;
+  return state.done[k] ? (kind === "c" ? CHECKIN.mins : SESSIONS[dowIdx(date)].mins) : 0;
+}
+function dayProgress(date){ return (isDone(date,"c")?1:0) + (isDone(date,"s")?1:0); }
+
+/* ---------- navigation ---------- */
+var currentTab = "today";
+function showTab(t){
+  currentTab = t;
+  $$(".tab").forEach(function(b){ b.setAttribute("aria-selected", b.dataset.tab === t ? "true" : "false"); });
+  $$(".view").forEach(function(v){ v.classList.toggle("active", v.id === "view-"+t); });
+  render(t);
+  window.scrollTo({top:0});
+}
+$$(".tab").forEach(function(b){ b.addEventListener("click", function(){ showTab(b.dataset.tab); }); });
+function render(t){
+  if (t === "today") renderToday();
+  else if (t === "week") renderWeek();
+  else if (t === "grades") renderGrades();
+  else if (t === "unis") renderUnis();
+  else if (t === "notes") renderNotes();
+  $("#hdrDate").textContent = fmtLong(wibISO()) + " · WIB";
+}
+
+/* ================= TODAY ================= */
+var checkinOpen = false;
+function countdown(today, target, label){
+  var n = diffDays(today, target);
+  if (n > 0) return '<span class="chip">'+n+' day'+(n===1?'':'s')+' to '+label+'</span>';
+  if (n === 0) return '<span class="chip amber">'+label+' is today</span>';
+  return '<span class="chip gray">'+label+' passed '+(-n)+' day'+(n===-1?'':'s')+' ago</span>';
+}
+function taskRow(date, kind){
+  var s = kind === "c" ? CHECKIN : SESSIONS[dowIdx(date)];
+  var on = isDone(date, kind);
+  return '<div class="task'+(on?' done':'')+'" role="checkbox" aria-checked="'+on+'" tabindex="0" data-date="'+date+'" data-kind="'+kind+'">' +
+    box(on) + '<div><div class="t-title">'+esc(s.title)+'</div><div class="t-meta">'+s.time+' WIB · '+dur(s.mins)+(kind==="s"?" · "+DAY_NAMES[dowIdx(date)]+" session":"")+'</div></div>' +
+    '<span class="timepill">'+(on?'Done':'Tap to finish')+'</span></div>';
+}
+function renderToday(){
+  var today = wibISO(), v = $("#view-today");
+  var p = dayProgress(today), pct = p/2;
+  var recent = state.checkins.slice().sort(function(a,b){ return (b.date+b.at).localeCompare(a.date+a.at); }).slice(0,7);
+  var existing = state.checkins.filter(function(c){ return c.date === today; }).slice(-1)[0] || {};
+  v.innerHTML =
+    '<div class="card"><div class="row between">' +
+      '<div style="flex:1;min-width:200px"><div class="muted small">Today · '+DAY_NAMES[dowIdx(today)]+'</div>' +
+        '<div style="font-size:20px;font-weight:800;letter-spacing:-.01em">'+fmtLong(today)+'</div>' +
+        '<div class="muted small">All times WIB (Asia/Jakarta)</div>' +
+        '<div class="chips">'+countdown(today,"2027-01-06","Semester 2 (Jan 6)")+countdown(today,"2027-02-01","Feb 1 review")+'</div>' +
+        '<div id="todayMsg" class="small" style="margin-top:10px;font-weight:600;color:'+(p===2?'var(--green)':'var(--muted)')+'">'+todayMsg(p)+'</div>' +
+      '</div>' +
+      '<div id="todayRing">'+ring(pct, 132, 11, Math.round(pct*100)+"%", p+" / 2 done", p===2)+'</div>' +
+    '</div></div>' +
+    '<div class="card"><h2>Today\'s tasks</h2><div id="todayTasks">'+taskRow(today,"c")+taskRow(today,"s")+'</div>' +
+      '<p class="small muted" style="margin:10px 0 0">School always comes first. If there is an exam or urgent assignment, move the session.</p></div>' +
+    '<details class="card" id="checkinCard"'+(checkinOpen?' open':'')+'><summary>Daily 5-min check-in'+(existing.date?' <span class="tag" style="margin-left:auto">Saved today</span>':'')+'</summary><div class="body">' +
+      '<label class="f" for="ci1">What did I accomplish today?</label><textarea id="ci1">'+esc(existing.accomplished)+'</textarea>' +
+      '<label class="f" for="ci2">Tomorrow\'s school priorities</label><textarea id="ci2">'+esc(existing.priorities)+'</textarea>' +
+      '<label class="f" for="ci3">One task toward my future</label><textarea id="ci3">'+esc(existing.future)+'</textarea>' +
+      '<div class="row" style="margin-top:12px"><button class="btn primary" id="ciSave">Save check-in</button>'+(existing.date?'<span class="small muted">Saving again replaces today\'s entry.</span>':'')+'</div>' +
+      '<h3>Recent check-ins</h3>' +
+      (recent.length ? '<ul class="history">'+recent.map(function(c){ return '<li><b>'+fmtShort(c.date)+'</b>' +
+        (c.accomplished?'<div><span class="muted">Accomplished:</span> '+esc(c.accomplished)+'</div>':'') +
+        (c.priorities?'<div><span class="muted">School priorities:</span> '+esc(c.priorities)+'</div>':'') +
+        (c.future?'<div><span class="muted">Future task:</span> '+esc(c.future)+'</div>':'') + '</li>'; }).join("")+'</ul>' : '<div class="empty">No check-ins yet.</div>') +
+    '</div></details>' +
+    '<div class="card"><div class="rules">'+RULES.map(function(r){ return '<span>'+r+'</span>'; }).join("")+'</div></div>';
+
+  var cd = $("#checkinCard");
+  cd.addEventListener("toggle", function(){ checkinOpen = cd.open; });
+  $("#ciSave").addEventListener("click", function(){
+    var a = $("#ci1").value.trim(), b = $("#ci2").value.trim(), c = $("#ci3").value.trim();
+    if (!a && !b && !c){ toast("Write at least one answer first"); return; }
+    state.checkins = state.checkins.filter(function(x){ return x.date !== today; });
+    state.checkins.push({date:today, accomplished:a, priorities:b, future:c, at:new Date().toISOString()});
+    if (!isDone(today,"c")) toggle(today,"c");
+    save(); checkinOpen = true; toast("Check-in saved"); renderToday();
+  });
+  bindTasks(v, function(){ updateToday(); });
+}
+function todayMsg(p){ return p === 2 ? "All done for today. Great work!" : p === 1 ? "Halfway there: 1 of 2 done." : "Tap a task when you finish it."; }
+function updateToday(){
+  var today = wibISO(), p = dayProgress(today);
+  setRing($("#todayRing .ring"), p/2, Math.round(p/2*100)+"%", p+" / 2 done", p===2);
+  var m = $("#todayMsg"); if (m){ m.textContent = todayMsg(p); m.style.color = p===2 ? "var(--green)" : "var(--muted)"; }
+  var box2 = $("#todayTasks"); if (box2) box2.innerHTML = taskRow(today,"c")+taskRow(today,"s");
+  bindTasks($("#view-today"), function(){ updateToday(); });
+}
+function bindTasks(root, after){
+  $$(".task", root).forEach(function(el){
+    function go(){ toggle(el.dataset.date, el.dataset.kind); after(); }
+    el.onclick = go;
+    el.onkeydown = function(e){ if (e.key === " " || e.key === "Enter"){ e.preventDefault(); go(); } };
+  });
+}
+
+/* ================= THIS WEEK ================= */
+var weekOffset = 0;
+function weekStats(mon){
+  var done = 0, mins = 0;
+  for (var i=0;i<7;i++){ var d = addDays(mon, i); ["c","s"].forEach(function(k){ if (isDone(d,k)) done++; mins += loggedMins(d,k); }); }
+  return {done:done, hours:mins/60};
+}
+function renderWeek(){
+  var today = wibISO(), mon = addDays(mondayOf(today), weekOffset*7), sun = addDays(mon, 6);
+  var st = weekStats(mon), v = $("#view-week");
+  var label = weekOffset === 0 ? "Current week" : weekOffset < 0 ? (-weekOffset)+" week"+(weekOffset<-1?"s":"")+" ago" : "In "+weekOffset+" week"+(weekOffset>1?"s":"");
+  var days = "";
+  for (var i=0;i<7;i++){
+    var d = addDays(mon, i), s = SESSIONS[i];
+    days += '<div class="day'+(d===today?' today':'')+'"><div class="day-head"><span>'+DAY_NAMES[i]+' <span class="muted small" style="font-weight:500">· '+fmtShort(d).replace(/^\S+\s/,"")+'</span>'+(d===today?' <span class="chip" style="padding:2px 8px">Today</span>':'')+'</span>' +
+      '<span class="small muted">'+dayProgress(d)+' / 2</span></div>' +
+      sessRow(d, "c", CHECKIN.title, CHECKIN.time+" WIB · 5 min") +
+      sessRow(d, "s", s.title, s.time+" WIB · "+dur(s.mins)) + '</div>';
+  }
+  v.innerHTML =
+    '<div class="card"><div class="rings">' +
+      '<div><div id="wkSessions">'+ring(st.done/14, 120, 10, st.done+" / 14", "sessions", st.done===14)+'</div><div class="ringcap"><b>Sessions done</b><br>7 main sessions + 7 daily check-ins</div></div>' +
+      '<div><div id="wkHours">'+ring(st.hours/12, 120, 10, st.hours.toFixed(1)+"h", "of 12.0h", st.hours>=12)+'</div><div class="ringcap"><b>12-hour weekly goal</b><br>hours logged / 12.0h</div></div>' +
+    '</div></div>' +
+    '<div class="card"><div class="row between"><button class="btn sm" id="wkPrev">‹ Previous</button>' +
+      '<div style="text-align:center"><div style="font-weight:700">'+fmtShort(mon)+' – '+fmtShort(sun)+'</div><div class="small muted">'+label+'</div></div>' +
+      '<button class="btn sm" id="wkNext">Next ›</button></div>' +
+      (weekOffset!==0?'<div style="text-align:center;margin-top:8px"><button class="btn sm" id="wkCur">Back to current week</button></div>':'') +
+      days +
+      '<p class="small muted" style="margin:12px 0 0">Logged minutes fill in automatically with the planned length when you tick a session; edit them anytime. Missed a session? Resume at the next one, no guilt.</p></div>';
+  $("#wkPrev").onclick = function(){ weekOffset--; renderWeek(); };
+  $("#wkNext").onclick = function(){ weekOffset++; renderWeek(); };
+  var c = $("#wkCur"); if (c) c.onclick = function(){ weekOffset = 0; renderWeek(); };
+  bindWeek(v, mon);
+}
+function sessRow(d, k, title, meta){
+  var on = isDone(d,k), key = d+"|"+k;
+  var mins = state.mins[key] != null ? state.mins[key] : (on ? (k==="c"?CHECKIN.mins:SESSIONS[dowIdx(d)].mins) : "");
+  return '<div class="sess'+(on?' done':'')+'" data-key="'+key+'">' +
+    '<div class="tap" role="checkbox" aria-checked="'+on+'" tabindex="0" data-date="'+d+'" data-kind="'+k+'">'+box(on)+'<div><div class="s-title">'+esc(title)+'</div><div class="t-meta small muted">'+meta+'</div></div></div>' +
+    '<div class="mins"><input type="number" min="0" step="5" inputmode="numeric" aria-label="Logged minutes" placeholder="min" value="'+esc(mins)+'" data-mins="'+key+'"><span class="small muted">min</span></div>' +
+    '<div class="note"><input type="text" placeholder="Quick note…" aria-label="Quick note" value="'+esc(state.notes[key])+'" data-note="'+key+'"></div></div>';
+}
+function updateWeekRings(mon){
+  var st = weekStats(mon);
+  setRing($("#wkSessions .ring"), st.done/14, st.done+" / 14", "sessions", st.done===14);
+  setRing($("#wkHours .ring"), st.hours/12, st.hours.toFixed(1)+"h", "of 12.0h", st.hours>=12);
+}
+function bindWeek(v, mon){
+  $$(".sess .tap", v).forEach(function(el){
+    function go(){ toggle(el.dataset.date, el.dataset.kind); renderWeek(); }
+    el.onclick = go; el.onkeydown = function(e){ if (e.key===" "||e.key==="Enter"){ e.preventDefault(); go(); } };
+  });
+  $$("input[data-mins]", v).forEach(function(inp){ inp.onchange = function(){ var val = inp.value.trim(); if (val === "") delete state.mins[inp.dataset.mins]; else state.mins[inp.dataset.mins] = Math.max(0, Number(val)||0); save(); updateWeekRings(mon); }; });
+  $$("input[data-note]", v).forEach(function(inp){ inp.onchange = function(){ var val = inp.value; if (val) state.notes[inp.dataset.note] = val; else delete state.notes[inp.dataset.note]; save(); }; });
+}
+
+/* ================= GRADES ================= */
+function num(x){ var n = parseFloat(x); return isFinite(n) ? n : 0; }
+function avgOf(key){ var g = state.grades; if (!g.length) return 0; return g.reduce(function(a,x){ return a + num(x[key]); }, 0) / g.length; }
+function heroGrades(){
+  var a = avgOf("s1"), t = avgOf("target"), gap = 95 - a;
+  return '<div class="row between"><div><div class="muted small">Current average (Semester 1)</div><div class="row" style="gap:0;align-items:baseline"><span class="hero-num">'+a.toFixed(2)+'</span><span class="arrow">→</span><span class="hero-num" style="color:var(--blue)">95.00+</span></div>' +
+    '<div class="small muted" style="margin-top:4px">Average of your targets: '+t.toFixed(2)+'</div></div>' +
+    '<div class="chips">'+(gap > 0 ? '<span class="chip amber">Gap to 95: '+gap.toFixed(2)+'</span>' : '<span class="chip green">Target reached 🎉</span>')+'</div></div>';
+}
+var progOpen = {};
+function renderGrades(){
+  var v = $("#view-grades");
+  var rows = state.grades.map(function(g, i){
+    return '<tr><td>'+(g.core?'<span class="rank">'+g.core+'</span>':'')+esc(g.name)+'</td>' +
+      '<td><input type="number" min="0" max="100" step="0.1" inputmode="decimal" value="'+esc(g.s1)+'" data-g="'+i+'" data-k="s1" aria-label="'+esc(g.name)+' Semester 1"></td>' +
+      '<td><input type="number" min="0" max="100" step="0.1" inputmode="decimal" value="'+esc(g.target)+'" data-g="'+i+'" data-k="target" aria-label="'+esc(g.name)+' target"></td>' +
+      '<td class="muted" data-gap="'+i+'">'+(num(g.target)-num(g.s1) > 0 ? "+"+(num(g.target)-num(g.s1)).toFixed(1).replace(/\.0$/,"") : "—")+'</td></tr>';
+  }).join("");
+  var progs = PROGRAMMES.map(function(p){
+    var done = p.items.filter(function(_, j){ return state.prog[p.id+"-"+j]; }).length, pct = done / p.items.length;
+    return '<details class="card" data-prog="'+p.id+'"'+(progOpen[p.id]?' open':'')+'><summary><span>'+esc(p.name)+'</span><span class="row" style="margin-left:auto;gap:8px;flex-wrap:nowrap"><span class="prog-mini'+(done===p.items.length?' full':'')+'" style="width:70px"><i style="width:'+(pct*100)+'%"></i></span><span class="small muted" style="font-weight:600">'+done+'/'+p.items.length+'</span></span></summary><div class="body">' +
+      p.items.map(function(it, j){ var on = !!state.prog[p.id+"-"+j]; return '<div class="check-item'+(on?' done':'')+'" data-item="'+p.id+"-"+j+'" role="checkbox" aria-checked="'+on+'" tabindex="0">'+box(on)+'<span class="ci-text">'+esc(it)+'</span></div>'; }).join("") +
+      (p.note ? '<p class="small muted" style="margin:10px 0 0">'+esc(p.note)+'</p>' : '') + '</div></details>';
+  }).join("");
+  v.innerHTML = '<div class="card" id="gradeHero">'+heroGrades()+'</div>' +
+    '<div class="card"><h2>Semester 1 vs Semester 2 target</h2><div class="tablewrap"><table><thead><tr><th>Subject</th><th>Sem 1</th><th>Sem 2 target</th><th>Gap</th></tr></thead><tbody>'+rows+'</tbody></table></div>' +
+    '<p class="small muted" style="margin:10px 0 0"><span class="rank">1</span>–<span class="rank">4</span> Core priorities: English, Economics, Sociology &amp; Anthropology, Mathematics. Others: maintain or raise.</p></div>' +
+    '<h2 style="font-size:15px;margin:18px 4px 10px">Core subject programmes</h2>' + progs;
+  $$("input[data-g]", v).forEach(function(inp){ inp.onchange = function(){
+    var i = +inp.dataset.g, k = inp.dataset.k; state.grades[i][k] = inp.value.trim() === "" ? 0 : num(inp.value); save();
+    $("#gradeHero").innerHTML = heroGrades();
+    var g = state.grades[i], gp = num(g.target)-num(g.s1); $('[data-gap="'+i+'"]').textContent = gp > 0 ? "+"+gp.toFixed(1).replace(/\.0$/,"") : "—";
+  }; });
+  $$("details[data-prog]", v).forEach(function(d){ d.addEventListener("toggle", function(){ progOpen[d.dataset.prog] = d.open; }); });
+  $$(".check-item", v).forEach(function(el){
+    function go(){ var id = el.dataset.item; if (state.prog[id]) delete state.prog[id]; else state.prog[id] = true; save(); renderGrades(); }
+    el.onclick = go; el.onkeydown = function(e){ if (e.key===" "||e.key==="Enter"){ e.preventDefault(); go(); } };
+  });
+}
+
+/* ================= UNIVERSITIES ================= */
+var UNI_FIELDS = [
+  ["programme","Programme",0],["requirements","Published SMA Requirements",1],["prereqs","Prerequisites",1],
+  ["scholarships","Scholarships",1],["english","English Requirement vs Personal Target",1],["documents","Required Documents",1],["deadlines","2028 Deadlines",0]
+];
+var STATUSES = ["Researching","Shortlisted","Preparing documents","Applied","Offer received","Not pursuing"];
+function prioChip(p){ var cls = /very/i.test(p) ? "amber" : /high/i.test(p) ? "" : "gray"; return '<span class="chip '+cls+'">'+esc(p||"Medium")+' priority</span>'; }
+function renderUnis(){
+  var v = $("#view-unis");
+  v.innerHTML = '<div class="card"><div class="row between"><div><h2 style="margin:0">Universities &amp; scholarships</h2><div class="small muted">2028 intake · NTU, NUS, BINUS and others</div></div><button class="btn primary sm" id="uniAdd">+ Add university</button></div>' +
+    (state.unis.length ? state.unis.map(function(u, i){
+      return '<div class="uni" data-i="'+i+'"><div class="row between"><h3 class="ut">'+esc(u.name||"Untitled")+'</h3><div class="row" style="gap:6px">'+prioChip(u.priority)+'<span class="tag">'+esc(u.status||"Researching")+'</span></div></div>' +
+        '<div class="fields"><div><label class="f">Name</label><input type="text" value="'+esc(u.name)+'" data-u="'+i+'" data-f="name"></div>' +
+        '<div><label class="f">Priority</label><select data-u="'+i+'" data-f="priority">'+["Very High","High","Medium","Low"].map(function(p){ return '<option'+(p===u.priority?' selected':'')+'>'+p+'</option>'; }).join("")+'</select></div>' +
+        UNI_FIELDS.map(function(f){ var val = u[f[0]] || ""; return '<div class="'+(f[2]?'full':'')+'"><label class="f">'+f[1]+'</label>'+(f[2]?'<textarea data-u="'+i+'" data-f="'+f[0]+'" placeholder="Add verified details…">'+esc(val)+'</textarea>':'<input type="text" value="'+esc(val)+'" data-u="'+i+'" data-f="'+f[0]+'">')+'</div>'; }).join("") +
+        '<div><label class="f">Status</label><select data-u="'+i+'" data-f="status">'+STATUSES.map(function(s){ return '<option'+(s===u.status?' selected':'')+'>'+s+'</option>'; }).join("")+'</select></div></div>' +
+        '<div style="margin-top:10px;text-align:right"><button class="btn sm danger" data-del="'+i+'">Delete</button></div></div>';
+    }).join("") : '<div class="empty">No universities yet.</div>') +
+    '<p class="small muted" style="margin:12px 0 0">Only record requirements you have verified on the official university or scholarship page, and save the link.</p></div>';
+  $("#uniAdd").onclick = function(){ state.unis.push({id:uid(), name:"New university", priority:"Medium", programme:"", requirements:"", prereqs:"", scholarships:"", english:"", documents:"", deadlines:"", status:"Researching"}); save(); renderUnis(); };
+  $$("[data-u]", v).forEach(function(el){ el.onchange = function(){ state.unis[+el.dataset.u][el.dataset.f] = el.value; save(); if (["name","priority","status"].indexOf(el.dataset.f) >= 0){ var y = window.scrollY; renderUnis(); window.scrollTo(0, y); } }; });
+  $$("[data-del]", v).forEach(function(b){ b.onclick = function(){ var i = +b.dataset.del; if (confirm("Delete "+(state.unis[i].name||"this university")+"?")){ state.unis.splice(i,1); save(); renderUnis(); } }; });
+}
+
+/* ================= NOTES & RESEARCH ================= */
+var mistakeFilter = "all", notesOpen = {mistakes:true, research:true, backup:true};
+function renderNotes(){
+  var v = $("#view-notes"), r = state.research;
+  var subjects = []; state.mistakes.forEach(function(m){ if (m.subject && subjects.indexOf(m.subject) < 0) subjects.push(m.subject); });
+  var list = state.mistakes.filter(function(m){ return mistakeFilter === "all" || m.subject === mistakeFilter; });
+  var openN = state.mistakes.filter(function(m){ return m.status !== "Mastered"; }).length;
+  var secDone = r.sections.filter(function(s){ return s.done; }).length;
+  v.innerHTML =
+    '<details class="card" data-n="mistakes"'+(notesOpen.mistakes?' open':'')+'><summary><span>Mistake Log</span><span class="tag" style="margin-left:auto">'+openN+' open · '+(state.mistakes.length-openN)+' mastered</span></summary><div class="body">' +
+      '<div class="grid2"><div><label class="f">Subject</label><input type="text" id="mSub" list="subjList" placeholder="e.g. English"><datalist id="subjList">'+state.grades.map(function(g){ return '<option value="'+esc(g.name)+'">'; }).join("")+'</datalist></div>' +
+      '<div><label class="f">Topic</label><input type="text" id="mTop" placeholder="e.g. Articles"></div></div>' +
+      '<label class="f">Mistake</label><textarea id="mMis" placeholder="What went wrong?"></textarea>' +
+      '<label class="f">Fix / Lesson</label><textarea id="mFix" placeholder="How to avoid it next time"></textarea>' +
+      '<div style="margin-top:10px"><button class="btn primary" id="mAdd">Add to mistake log</button></div>' +
+      '<div class="row" style="margin-top:16px"><label class="small muted" for="mFilter">Filter by subject</label><select id="mFilter" style="width:auto;min-height:36px;padding:6px 10px"><option value="all">All subjects</option>'+subjects.map(function(s){ return '<option'+(s===mistakeFilter?' selected':'')+'>'+esc(s)+'</option>'; }).join("")+'</select></div>' +
+      (list.length ? list.map(function(m){
+        return '<div class="mistake'+(m.status==="Mastered"?' mastered':'')+'"><div class="row between"><div><b>'+esc(m.subject||"General")+'</b>'+(m.topic?' <span class="muted">· '+esc(m.topic)+'</span>':'')+'</div><span class="tag">'+esc(m.status||"Open")+'</span></div>' +
+          (m.mistake?'<div style="margin-top:6px"><span class="muted small">Mistake:</span> '+esc(m.mistake)+'</div>':'') +
+          (m.fix?'<div><span class="muted small">Fix:</span> '+esc(m.fix)+'</div>':'') +
+          '<div class="row" style="margin-top:8px;gap:6px"><button class="btn sm" data-mt="'+esc(m.id)+'">'+(m.status==="Mastered"?'Mark open':'Mark mastered')+'</button><button class="btn sm danger" data-md="'+esc(m.id)+'">Delete</button></div></div>';
+      }).join("") : '<div class="empty">No mistakes logged'+(mistakeFilter!=="all"?' for this subject':'')+' yet.</div>') +
+    '</div></details>' +
+
+    '<details class="card" data-n="research"'+(notesOpen.research?' open':'')+'><summary><span>Fintech / Blockchain Research Report</span><span class="tag" style="margin-left:auto">'+secDone+' / 10 sections</span></summary><div class="body">' +
+      '<div class="chips" style="margin:0 0 6px"><span class="chip amber">Due Feb 1, 2027</span></div>' +
+      '<label class="f" for="rCo">Target company</label><input type="text" id="rCo" placeholder="e.g. Indodax" value="'+esc(r.company)+'">' +
+      '<div class="prog-mini'+(secDone===10?' full':'')+'" style="margin-top:12px"><i style="width:'+(secDone*10)+'%"></i></div>' +
+      '<h3>Sections</h3>' + r.sections.map(function(s, i){
+        return '<div class="check-item'+(s.done?' done':'')+'" style="flex-direction:column;gap:6px;cursor:default"><div class="row" style="gap:12px;cursor:pointer;width:100%" data-sec="'+i+'" role="checkbox" aria-checked="'+s.done+'" tabindex="0">'+box(s.done)+'<span class="ci-text" style="font-weight:600">'+(i+1)+'. '+REPORT_SECTIONS[i]+'</span></div>' +
+          '<textarea data-secnote="'+i+'" placeholder="Notes for this section…" style="margin-left:34px;width:calc(100% - 34px)">'+esc(s.note)+'</textarea></div>';
+      }).join("") +
+      '<h3>Sources</h3>' +
+      (r.sources.length ? r.sources.map(function(s, i){
+        var url = s.url || ""; var safe = /^https?:\/\//i.test(url);
+        return '<div class="src"><input type="text" placeholder="Title" value="'+esc(s.title)+'" data-src="'+i+'" data-f="title"><input type="url" placeholder="https://…" value="'+esc(url)+'" data-src="'+i+'" data-f="url"><input type="text" placeholder="Date" value="'+esc(s.date)+'" data-src="'+i+'" data-f="date"><div class="del row" style="gap:4px;flex-wrap:nowrap">'+(safe?'<a class="btn sm" href="'+esc(url)+'" target="_blank" rel="noopener">Open</a>':'')+'<button class="btn sm danger" data-srcdel="'+i+'">✕</button></div></div>';
+      }).join("") : '<div class="empty">No sources yet. Aim for 4–5 credible sources with title, link and date.</div>') +
+      '<div style="margin-top:10px"><button class="btn sm" id="srcAdd">+ Add source</button></div>' +
+    '</div></details>' +
+
+    '<details class="card" data-n="backup"'+(notesOpen.backup?' open':'')+'><summary>Backup &amp; Transfer</summary><div class="body">' +
+      '<p class="small muted" style="margin-top:0">Your data lives in this browser only. Export a JSON file on one device and import it on the other (for example desktop → iPhone).</p>' +
+      '<div class="row"><button class="btn primary" id="expBtn">Export JSON</button><button class="btn" id="impBtn">Import JSON</button><button class="btn danger" id="resetBtn">Reset to Defaults</button></div>' +
+    '</div></details>';
+
+  $$("details[data-n]", v).forEach(function(d){ d.addEventListener("toggle", function(){ notesOpen[d.dataset.n] = d.open; }); });
+  $("#mAdd").onclick = function(){
+    var s = $("#mSub").value.trim(), t = $("#mTop").value.trim(), m = $("#mMis").value.trim(), f = $("#mFix").value.trim();
+    if (!m && !t){ toast("Describe the mistake first"); return; }
+    state.mistakes.push({id:uid(), subject:s, topic:t, mistake:m, fix:f, status:"Open", date:wibISO()}); save(); toast("Mistake logged"); renderNotes();
+  };
+  $("#mFilter").onchange = function(){ mistakeFilter = this.value; var y = window.scrollY; renderNotes(); window.scrollTo(0,y); };
+  $$("[data-mt]", v).forEach(function(b){ b.onclick = function(){ state.mistakes.forEach(function(m){ if (m.id === b.dataset.mt) m.status = m.status === "Mastered" ? "Open" : "Mastered"; }); save(); var y = window.scrollY; renderNotes(); window.scrollTo(0,y); }; });
+  $$("[data-md]", v).forEach(function(b){ b.onclick = function(){ if (confirm("Delete this mistake entry?")){ state.mistakes = state.mistakes.filter(function(m){ return m.id !== b.dataset.md; }); save(); var y = window.scrollY; renderNotes(); window.scrollTo(0,y); } }; });
+  $("#rCo").onchange = function(){ r.company = this.value; save(); };
+  $$("[data-sec]", v).forEach(function(el){
+    function go(){ var i = +el.dataset.sec; r.sections[i].done = !r.sections[i].done; save(); var y = window.scrollY; renderNotes(); window.scrollTo(0,y); }
+    el.onclick = go; el.onkeydown = function(e){ if (e.key===" "||e.key==="Enter"){ e.preventDefault(); go(); } };
+  });
+  $$("[data-secnote]", v).forEach(function(t){ t.onchange = function(){ r.sections[+t.dataset.secnote].note = t.value; save(); }; });
+  $("#srcAdd").onclick = function(){ r.sources.push({title:"", url:"", date:""}); save(); var y = window.scrollY; renderNotes(); window.scrollTo(0,y); };
+  $$("[data-src]", v).forEach(function(inp){ inp.onchange = function(){ r.sources[+inp.dataset.src][inp.dataset.f] = inp.value.trim(); save(); if (inp.dataset.f === "url"){ var y = window.scrollY; renderNotes(); window.scrollTo(0,y); } }; });
+  $$("[data-srcdel]", v).forEach(function(b){ b.onclick = function(){ r.sources.splice(+b.dataset.srcdel, 1); save(); var y = window.scrollY; renderNotes(); window.scrollTo(0,y); }; });
+  $("#expBtn").onclick = exportJSON;
+  $("#impBtn").onclick = function(){ $("#importFile").click(); };
+  $("#resetBtn").onclick = function(){ if (confirm("Reset everything to defaults? Export a backup first if you want to keep your data.")){ state = defaults(); save(); weekOffset = 0; toast("Reset to defaults"); render(currentTab); } };
+}
+
+function exportJSON(){
+  var data = JSON.stringify(Object.assign({exportedAt:new Date().toISOString(), app:"PROJECT 95 v2"}, state), null, 2);
+  var blob = new Blob([data], {type:"application/json"});
+  var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "project95-backup-"+wibISO()+".json";
+  document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  toast("Backup exported");
+}
+$("#importFile").addEventListener("change", function(){
+  var f = this.files && this.files[0]; this.value = ""; if (!f) return;
+  var rd = new FileReader();
+  rd.onload = function(){
+    try {
+      var obj = JSON.parse(rd.result);
+      if (!obj || typeof obj !== "object" || Array.isArray(obj)) throw new Error("bad");
+      if (!confirm("Import this backup? It will replace the data currently saved in this browser.")) return;
+      state = merge(defaults(), obj); save(); toast("Backup imported"); render(currentTab);
+    } catch(e){ alert("That file is not a valid Project 95 backup."); }
+  };
+  rd.readAsText(f);
+});
+
+/* ---------- start ---------- */
+showTab("today");
+/* refresh "today" if the WIB date rolls over while the page stays open */
+var lastDay = wibISO();
+setInterval(function(){ var d = wibISO(); if (d !== lastDay){ lastDay = d; render(currentTab); } }, 60000);
+document.addEventListener("visibilitychange", function(){ if (!document.hidden){ var d = wibISO(); if (d !== lastDay){ lastDay = d; render(currentTab); } } });
+})();
+</script>
+</body>
+</html>
